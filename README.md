@@ -1,9 +1,10 @@
 # Ellora Café: Scan, Order & Pay (demo)
 
-Self-service ordering demo. Customers scan the QR, choose from the menu, pay by UPI and get a token number on a printed slip.
+Self-service ordering demo. Customers scan the QR, choose from the menu, pay by UPI (or choose cash at the counter) and get a token number on a printed slip.
 
 - Customer menu: `/`
-- Counter dashboard: `/#counter`
+- Counter dashboard: `/#counter` (cash orders, day report, CSV)
+- New counter order (walk-in, cash or UPI): `/#pos`
 - QR poster: `/#qr`
 
 Payments are simulated in this demo. Orders are stored in the browser of the device in use.

@@ -167,8 +167,9 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi.hi{background:var(--latte);color:#24150c;border-color:var(--latte)}
 .kpi.hi span{color:#5a3d26}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1200px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
 .col h3{font-size:24px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
 .col h3 span{font-family:Outfit;font-size:14px;color:var(--mute)}
 .oc{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
@@ -183,7 +184,21 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 .oc .nt{color:var(--acc);font-size:14px;margin-bottom:10px}
 .oc .acts{display:flex;gap:8px}
 .oc .acts .btn{flex:1;min-height:44px;padding:0 10px;font-size:14px}
-.paid{font-size:12px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:99px;padding:2px 8px}
+.paid{font-size:12px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.paid.due{color:var(--acc);border-color:var(--acc)}
+.oc.due{border-color:#7a4a2a;background:#2b1a10}
+.late{color:var(--acc);font-weight:600}
+.cashg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cashg button{height:46px;border-radius:12px;border:1px solid var(--line);font-weight:600}
+.cashg button.on{border-color:var(--latte);background:var(--card)}
+.chg{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--card)}
+.chg b{font-family:"DM Serif Display";font-weight:400;font-size:30px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.rep .tot{font-size:16px}
+.posw{max-width:560px;margin:auto;border-inline:1px solid var(--line)}
+.tok.await{background:var(--foam)}
+.paybox{background:var(--card);border:1px solid var(--acc);border-radius:18px;padding:14px 16px;margin:4px 0 14px;text-align:left}
 .none{color:var(--mute);font-size:14px;border:1px dashed var(--line);border-radius:18px;padding:22px;text-align:center}
 .ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px}
 @media(max-width:900px){.ins{grid-template-columns:minmax(0,1fr)}}
@@ -325,7 +340,7 @@ addEventListener("pointerdown",()=>{if(!AC){try{AC=new (window.AudioContext||win
 function beep(){if(!AC||!store.get("elora.sound.v1",true))return;try{[0,.2].forEach(t=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.25,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+.16);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.17)})}catch(e){}}
 
 /* ---------- state ---------- */
-let S = {view:"home",cat:"hot",q:"",cart:{},size:{},name:"",phone:"",note:"",mode:"Dine-in",app:"gpay",orderId:null};
+let S = {view:"home",cat:"hot",q:"",cart:{},size:{},name:"",phone:"",note:"",mode:"Dine-in",app:"gpay",orderId:null,pos:false,ptype:"cash",given:""};
 let paying = false;
 const orders = ()=>store.get("elora.orders.v1",[]);
 const saveOrders = o=>store.set("elora.orders.v1",o);
@@ -334,17 +349,24 @@ function cartLines(){return Object.entries(S.cart).filter(([k,q])=>q>0&&ITEMS[k.
 const cartCount = ()=>cartLines().reduce((a,l)=>a+l.q,0);
 const cartTotal = ()=>cartLines().reduce((a,l)=>a+l.sum,0);
 const APPS=[["gpay","Google Pay","#4285f4","G"],["phonepe","PhonePe","#5f259f","Pe"],["paytm","Paytm","#00baf2","Py"],["upi","Any UPI app","#2e1e14","UPI"]];
+const payOf = o=>o.pay||"UPI";
+const isPaid = o=>o.status!=="awaiting"&&o.status!=="cancelled";
+const STATUS = {awaiting:"Waiting for cash",new:"Preparing",ready:"Ready",done:"Collected",cancelled:"Cancelled"};
+const pl = (n,w)=>n+" "+w+(n===1?"":"s");
+const mins = t=>Math.max(0,Math.floor((Date.now()-t)/60000));
 
 /* ---------- routing ---------- */
 function shell(){
  const h=location.hash.slice(1);
  if(h==="counter") return renderCounter(true);
  if(h==="qr") return renderPoster();
+ if(h==="pos"){if(!S.pos){S={...S,pos:true,cart:{},name:"",phone:"",note:"",given:"",ptype:"cash",orderId:null,q:""}}if(S.view==="home")S.view="menu";$("#root").innerHTML=`<div class="posw"><div id="app"></div></div>`;return render()}
+ if(S.pos){S={...S,pos:false,cart:{},name:"",phone:"",note:"",orderId:null,q:"",view:"home"};const cur=store.get("elora.current.v1",null);const o=cur&&orders().find(x=>x.id===cur);if(o&&dayKey(o.t)===dayKey()&&o.status!=="done"&&o.status!=="cancelled"){S.orderId=o.id;S.view="done";lastSt=o.status}}
  $("#root").innerHTML=`<div class="stage"><div class="side">
   <div class="logo">${LOGO}<div><b>Ellora Café</b><small>Self-service ordering</small></div></div>
   <h1 style="margin-top:30px">Scan. Choose. Pay. <i>Token in hand.</i></h1>
-  <p class="lead">No queue at the counter. Customers scan the QR, browse the menu on their phone and pay by UPI. The order appears on the counter dashboard instantly, and a token slip with their name prints for them.</p>
-  <div class="flow"><div><b>1</b><span>Scan the QR</span></div><div><b>2</b><span>Choose items</span></div><div><b>3</b><span>Pay by UPI</span></div><div><b>4</b><span>Collect with token</span></div></div>
+  <p class="lead">No queue at the counter. Customers scan the QR, browse the menu on their phone and pay by UPI, or choose to pay cash at the counter. The order appears on the counter dashboard instantly, and a token slip with their name prints for them.</p>
+  <div class="flow"><div><b>1</b><span>Scan the QR</span></div><div><b>2</b><span>Choose items</span></div><div><b>3</b><span>Pay by UPI or cash</span></div><div><b>4</b><span>Collect with token</span></div></div>
   <div class="qrbox"><div class="q" id="sideqr"></div><div><h3>Try it on your phone</h3><p>Scan this code with your phone camera to open the same menu.</p></div></div>
   <div class="links"><a class="btn pri" href="#counter">Open counter dashboard</a><a class="btn gh" href="#qr">QR poster</a></div>
   <p class="note">${DEMO}.</p>
@@ -378,7 +400,7 @@ function vMenu(){
   return `<div class="sec"><h3>${c.name}</h3>${c.sized?'<div class="sub">Available in Medium and Large</div>':""}${its.map(itemRow).join("")}</div>`}).join("");
  if(!body) body=`<div class="empty">No items match "${esc(S.q)}"</div>`;
  const n=cartCount();
- return `<div class="top"><div class="toprow"><div class="logo">${LOGO}<div><b style="font-size:24px">Ellora Café</b><small>Order & pay</small></div></div>${n?`<button class="tbl" data-a="cart">Cart · ${n}</button>`:""}</div>
+ return `<div class="top"><div class="toprow"><div class="logo">${LOGO}<div><b style="font-size:24px">Ellora Café</b><small>${S.pos?"Counter order":"Order & pay"}</small></div></div>${S.pos?`<a class="tbl" href="#counter">← Dashboard</a>`:""}${n&&!S.pos?`<button class="tbl" data-a="cart">Cart · ${n}</button>`:""}</div>
  <input class="search" id="q" type="search" placeholder="Search: cold coffee, oreo, maggi…" value="${esc(S.q)}" autocomplete="off" aria-label="Search the menu">
  ${q?"":`<div class="chips scroll">${MENU.map(c=>`<button class="chip ${c.id===S.cat?"on":""}" data-cat="${c.id}">${c.name}</button>`).join("")}</div>`}</div>
  ${body}<div style="height:20px"></div>
@@ -401,8 +423,8 @@ function vCart(){
  <div class="box">${L.map(l=>`<div class="line"><div><div class="n">${l.name}</div><div class="d">${l.size?l.size+" · ":""}${rs(l.p)} each</div></div>
   <div class="qty"><button data-dec="${l.k}" aria-label="Remove one">−</button><span>${l.q}</span><button data-inc="${l.k}" aria-label="Add one">+</button></div><b>${rs(l.sum)}</b></div>`).join("")}
   <button class="btn gh full" style="margin-top:10px" data-a="menu">+ Add more items</button></div>
- <div class="box"><label for="nm" style="margin-top:0">Your name (printed on your token)</label>
-  <input class="in" id="nm" value="${esc(S.name)}" placeholder="e.g. Rahul" autocomplete="given-name" maxlength="24">
+ <div class="box"><label for="nm" style="margin-top:0">${S.pos?"Customer name (optional)":"Your name (printed on your token)"}</label>
+  <input class="in" id="nm" value="${esc(S.name)}" placeholder="${S.pos?"Walk-in":"e.g. Rahul"}" autocomplete="given-name" maxlength="24">
   <div class="errmsg" id="nmerr" hidden>Please enter your name</div>
   <label for="ph">Mobile number (optional)</label>
   <input class="in" id="ph" type="tel" value="${esc(S.phone)}" inputmode="numeric" placeholder="10-digit number" maxlength="10" autocomplete="tel-national">
@@ -414,32 +436,61 @@ function vCart(){
  <div class="box"><div class="tot"><span>Item total</span><span>${rs(cartTotal())}</span></div>
   <div class="tot"><span>Taxes</span><span>Included</span></div>
   <div class="tot big"><span>To pay</span><span>${rs(cartTotal())}</span></div></div>
- <button class="btn pri full" style="margin-top:16px;min-height:56px;font-size:17px" data-a="topay">Continue to pay ${rs(cartTotal())}</button>
+ <button class="btn pri full" style="margin-top:16px;min-height:56px;font-size:17px" data-a="topay">${S.pos?"Take payment":"Continue to pay"} ${rs(cartTotal())}</button>
  </div>`;
 }
 function vPay(){
  if(!cartLines().length){S.view="menu";return vMenu()}
+ if(S.pos) return vPosPay();
+ const cash=S.app==="cash";
  return `<div class="page"><div style="display:flex;gap:12px;align-items:center"><button class="back" data-a="back" aria-label="Back">←</button><h2>Payment</h2></div>
  <div class="amt"><span>Paying Ellora Café</span><b>${rs(cartTotal())}</b><span>${cartCount()} item${cartCount()>1?"s":""} · ${esc(S.name)}</span></div>
  <div class="upi" role="radiogroup" aria-label="Choose UPI app">${APPS.map(a=>`<button role="radio" aria-checked="${S.app===a[0]}" class="${S.app===a[0]?"on":""}" data-app="${a[0]}"><span class="lg" style="background:${a[2]}">${a[3]}</span><span>${a[1]}</span><span class="r"></span></button>`).join("")}</div>
- <button class="btn pri full" style="margin-top:18px;min-height:56px;font-size:17px" data-a="pay">Pay ${rs(cartTotal())}</button>
- <div class="secure"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="7" width="11" height="8" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>Secure UPI payment</div>
+ <div class="or">or</div>
+ <div class="upi"><button role="radio" aria-checked="${cash}" class="${cash?"on":""}" data-app="cash"><span class="lg" style="background:#4d6b34">₹</span><span>Pay cash at counter</span><span class="r"></span></button></div>
+ ${cash?`<p class="meta" style="margin:10px 2px 0">You'll get a token now. Pay ${rs(cartTotal())} at the counter and your order goes to the kitchen.</p>`:""}
+ <button class="btn pri full" style="margin-top:18px;min-height:56px;font-size:17px" data-a="pay">${cash?`Place order · pay ${rs(cartTotal())} at counter`:`Pay ${rs(cartTotal())}`}</button>
+ ${cash?"":`<div class="secure"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="7" width="11" height="8" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>Secure UPI payment</div>`}
  <div class="demo">${DEMO}</div></div>`;
+}
+function cashPad(total,given){
+ const g=Number(given)||0;
+ const notes=[total,...[50,100,200,500,2000].filter(n=>n>total)].slice(0,6);
+ return `<div class="cashg">${notes.map(n=>`<button data-given="${n}" class="${g===n?"on":""}">${n===total?"Exact":rs(n)}</button>`).join("")}</div>
+ <label for="given">Cash received from customer</label><input class="in" id="given" inputmode="numeric" value="${esc(given)}" placeholder="${total}">
+ <div class="chg"><span>${g&&g<total?"Short by":"Change to return"}</span><b id="chg">${g?(g<total?rs(total-g):rs(g-total)):"₹0"}</b></div>`;
+}
+function vPosPay(){
+ const T=cartTotal(), cash=S.ptype==="cash";
+ return `<div class="page"><div style="display:flex;gap:12px;align-items:center"><button class="back" data-a="back" aria-label="Back">←</button><h2>Take payment</h2></div>
+ <div class="amt"><span>Counter order${S.name?" · "+esc(S.name):""}</span><b>${rs(T)}</b><span>${cartCount()} item${cartCount()>1?"s":""}</span></div>
+ <div class="seg" style="margin-top:12px"><button class="${cash?"on":""}" data-ptype="cash">Cash</button><button class="${cash?"":"on"}" data-ptype="upi">UPI at counter</button></div>
+ <div class="box">${cash?cashPad(T,S.given):`<p class="meta" style="margin:0;font-size:15px">Customer scans the café's UPI QR at the counter. Confirm once the soundbox or the business app shows ${rs(T)} received.</p>`}</div>
+ <button class="btn pri full" style="margin-top:16px;min-height:56px;font-size:17px" data-a="pospay">${cash?"Cash received · create token":"UPI received · create token"}</button>
+ <div class="errmsg" id="poserr" hidden></div></div>`;
 }
 function vDone(){
  const o=orders().find(x=>x.id===S.orderId);
  if(!o){S.view="home";return vHome()}
+ if(o.status==="cancelled") return `<div class="done"><h2 style="font-size:32px;margin-top:30px">This order was cancelled</h2><p class="meta" style="font-size:15px">Token ${o.token} was cancelled at the counter. No payment was taken. You can place a new order.</p><button class="btn pri full" style="margin-top:20px" data-a="again">Place a new order</button></div>`;
+ if(o.status==="awaiting") return `<div class="done">
+ <h2 style="font-size:32px;margin-top:10px">Pay ${rs(o.total)} at the counter</h2>
+ <div class="tok await"><small>Your token number</small><b>${o.token}</b><span>${esc(o.name)}</span></div>
+ <div class="paybox"><b>Show this screen at the counter</b><p class="meta" style="margin:4px 0 0;font-size:15px">Pay ${rs(o.total)} in cash. Your order goes to the kitchen as soon as the counter confirms your payment, and your token slip prints.</p></div>
+ <div class="box" style="text-align:left;margin-top:0">${o.lines.map(l=>`<div class="tot" style="color:var(--ink)"><span>${l.q} × ${esc(l.name)}${l.size?" ("+l.size+")":""}</span><span>${rs(l.sum)}</span></div>`).join("")}<div class="tot big"><span>To pay</span><span>${rs(o.total)}</span></div></div>
+ <button class="btn gh full" style="margin-top:16px" data-a="switchupi">Pay by UPI instead</button>
+ <div class="demo">${DEMO}</div></div>`;
  const st={new:1,ready:2,done:3}[o.status]||1;
  return `<div class="done">
  <div class="tick">${TICK}</div>
- <h2 style="font-size:32px">${st===1?"Paid! Your order is placed.":st===2?"Your order is ready!":"Enjoy your order!"}</h2>
+ <h2 style="font-size:32px">${st===1?(o.src==="counter"?"Token created":"Paid! Your order is placed."):st===2?"Your order is ready!":"Enjoy your order!"}</h2>
  <div class="tok ${st===2?"ready":""}"><small>Your token number</small><b>${o.token}</b><span>${esc(o.name)}</span></div>
  <div class="steps"><div class="on"></div><div class="${st>=2?"on":""}"></div><div class="${st>=3?"on":""}"></div></div>
  <div class="stl"><span class="on">Preparing</span><span class="${st>=2?"on":""}">Ready at counter</span><span class="${st>=3?"on":""}">Collected</span></div>
  <p class="meta" style="margin:14px 0 0">${st===2?`Token ${o.token} is ready. Please collect it at the counter.`:st===1?"We'll update this screen when your order is ready. Keep this page open.":"Thank you for visiting Ellora Café."}</p>
  <div class="printer"><div class="pr-head"><span><i></i>Token printer</span><span>Slip printed</span></div><div class="pr-slot"></div>
  <div class="slipwrap">${slipHTML(o,S.fresh)}</div></div>
- <button class="btn gh full" style="margin-top:20px" data-a="again">Place another order</button>
+ ${S.pos?`<div style="display:grid;gap:10px;margin-top:20px"><button class="btn pri full" data-a="posnext">Next counter order</button><a class="btn gh full" href="#counter">Back to dashboard</a></div>`:`<button class="btn gh full" style="margin-top:20px" data-a="again">Place another order</button>`}
  <div class="demo">${DEMO}</div></div>`;
 }
 function slipHTML(o,anim){
@@ -449,7 +500,7 @@ function slipHTML(o,anim){
  ${o.lines.map(l=>`<div class="r"><span>${l.q} x ${esc(l.name)}${l.size?" ("+l.size[0]+")":""}</span><span>${l.sum}</span></div>`).join("")}
  ${o.note?`<hr><div><b>Note:</b> ${esc(o.note)}</div>`:""}<hr>
  <div class="r"><b>TOTAL</b><b>Rs ${o.total}</b></div>
- <div class="r"><span>PAID · UPI</span><span>${esc(o.app)}</span></div><div class="r"><span>Txn</span><span>${esc(o.txn)}</span></div><hr>
+ ${payOf(o)==="Cash"?`<div class="r"><span>PAID · CASH</span><span>Rs ${o.total}</span></div>${o.given?`<div class="r"><span>Cash given</span><span>Rs ${o.given}</span></div><div class="r"><span>Change</span><span>Rs ${o.change}</span></div>`:""}`:`<div class="r"><span>PAID · UPI</span><span>${esc(o.app)}</span></div>${o.txn?`<div class="r"><span>Txn</span><span>${esc(o.txn)}</span></div>`:""}`}<hr>
  <div class="c">Collect your order when<br>your token is called.<br>Thank you, visit again!</div></div>`;
 }
 
@@ -457,10 +508,15 @@ function slipHTML(o,anim){
 function placeOrder(){
  const L=cartLines(), t=Date.now();
  if(!L.length){paying=false;go("menu");return}
- const o={id:"EL"+String(t).slice(-6),token:nextToken(),name:S.name.trim(),phone:S.phone,mode:S.mode,note:S.note.trim(),lines:L.map(l=>({name:l.name,size:l.size,q:l.q,sum:l.sum})),total:L.reduce((a,l)=>a+l.sum,0),app:APPS.find(a=>a[0]===S.app)[1],txn:"UPI"+Math.floor(1e11+Math.random()*9e11),t,status:"new"};
+ const opt=arguments[0]||{};
+ const total=L.reduce((a,l)=>a+l.sum,0);
+ const o={id:"EL"+String(t).slice(-6),token:nextToken(),name:S.name.trim()||(S.pos?"Walk-in":"Guest"),phone:S.phone,mode:S.mode,note:S.note.trim(),lines:L.map(l=>({name:l.name,size:l.size,q:l.q,sum:l.sum})),total,pay:opt.pay||"UPI",app:"",txn:"",src:S.pos?"counter":"qr",t,status:opt.status||"new",paidAt:opt.status==="awaiting"?null:t};
+ if(o.pay==="UPI"){o.app=opt.app||APPS.find(a=>a[0]===S.app)?.[1]||"UPI";o.txn=opt.noTxn?"":"UPI"+Math.floor(1e11+Math.random()*9e11)}
+ if(opt.given){o.given=opt.given;o.change=opt.given-total}
  const all=orders();all.unshift(o);saveOrders(all.slice(0,500));
- store.set("elora.current.v1",o.id);
- S.orderId=o.id;S.cart={};S.note="";S.fresh=true;lastSt="new";paying=false;
+ if(!S.pos)store.set("elora.current.v1",o.id);
+ S.orderId=o.id;S.cart={};S.note="";S.given="";S.fresh=o.status!=="awaiting";lastSt=o.status;paying=false;
+ if(S.pos){S.name="";S.phone=""}
  S.view="done";try{history.replaceState({v:"done"},"")}catch(e){}
  render();S.fresh=false;
 }
@@ -469,14 +525,14 @@ function modal(html){const m=document.createElement("div");m.className="modal";m
 function validate(){
  const nm=$("#nm"),ph=$("#ph");let ok=true;
  S.name=nm.value.trim();S.phone=ph.value.replace(/\D/g,"");
- if(!S.name){nm.classList.add("err");$("#nmerr").hidden=false;ok=false}
+ if(!S.name&&!S.pos){nm.classList.add("err");$("#nmerr").hidden=false;ok=false}
  if(S.phone&&S.phone.length!==10){ph.classList.add("err");$("#pherr").hidden=false;ok=false}
  if(!ok)(S.name?ph:nm).focus();
  return ok;
 }
 function downloadCSV(){
- const rows=[["Date","Time","Token","Order ID","Name","Mobile","Type","Items","Note","Amount","Paid via","Txn","Status"]];
- orders().slice().reverse().forEach(o=>rows.push([fmtD(o.t),fmtT(o.t),o.token,o.id,o.name,o.phone||"",o.mode,o.lines.map(l=>l.q+" x "+l.name+(l.size?" ("+l.size+")":"")).join("; "),o.note||"",o.total,o.app,o.txn,{new:"Preparing",ready:"Ready",done:"Collected"}[o.status]]));
+ const rows=[["Date","Time","Token","Order ID","Name","Mobile","Type","Ordered from","Items","Note","Amount","Payment","UPI app","Txn","Cash given","Change","Status"]];
+ orders().slice().reverse().forEach(o=>rows.push([fmtD(o.t),fmtT(o.t),o.token,o.id,o.name,o.phone||"",o.mode==="Takeaway"?"Take away":"Eat here",o.src==="counter"?"Counter":"QR",o.lines.map(l=>l.q+" x "+l.name+(l.size?" ("+l.size+")":"")).join("; "),o.note||"",o.total,isPaid(o)?payOf(o):"Not paid",payOf(o)==="UPI"?o.app:"",o.txn||"",o.given||"",o.given?o.change:"",STATUS[o.status]||o.status]));
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download="ellora-orders-"+dayKey()+".csv";document.body.appendChild(a);a.click();a.remove()}catch(e){}
 }
@@ -490,6 +546,13 @@ document.addEventListener("click",e=>{
  if(d.dec){S.cart[d.dec]=Math.max(0,(S.cart[d.dec]||0)-1);if(!S.cart[d.dec])delete S.cart[d.dec];render();return}
  if(d.mode){S.mode=d.mode;S.name=$("#nm")?.value??S.name;render();return}
  if(d.app){S.app=d.app;render();return}
+ if(d.ptype){S.ptype=d.ptype;render();return}
+ if(d.given){const inM=b.closest(".modal");if(inM){const i=inM.querySelector("#given");i.value=d.given;i.dispatchEvent(new Event("input",{bubbles:true}));inM.querySelectorAll("[data-given]").forEach(x=>x.classList.toggle("on",x===b))}else{S.given=d.given;render()}return}
+ if(d.cashfor){const o=orders().find(x=>x.id===d.cashfor);if(o)modal(`<h3 style="font-size:26px">Cash for token ${o.token}</h3><p class="meta" style="font-size:15px;margin:6px 0 0">${esc(o.name)} · ${o.lines.reduce((a,l)=>a+l.q,0)} items</p><div class="amt" style="padding:10px 0 0"><b>${rs(o.total)}</b></div>${cashPad(o.total,"")}<div class="errmsg" id="cmerr" hidden></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn gh" style="flex:1" data-close>Back</button><button class="btn pri" style="flex:2" data-cashok="${esc(o.id)}">Cash received</button></div>`).dataset.total=o.total;return}
+ if(d.cashok){const m=b.closest(".modal");const g=Number(m.querySelector("#given").value)||0;const all=orders();const o=all.find(x=>x.id===d.cashok);if(!o)return;if(g&&g<o.total){const e=m.querySelector("#cmerr");e.hidden=false;e.textContent="Received amount is less than "+rs(o.total);return}
+  if(o.status==="awaiting"){o.status="new";o.pay="Cash";o.paidAt=Date.now();if(g){o.given=g;o.change=g-o.total}saveOrders(all)}m.remove();renderCounter(true);modal(`<div style="text-align:center"><div class="tick">${TICK}</div><h3 style="font-size:26px">Token ${o.token} confirmed</h3>${o.given?`<p style="font-size:18px">Return change: <b>${rs(o.change)}</b></p>`:""}<p class="meta">Order sent to the kitchen. Slip printed.</p></div>${slipHTML(o,true)}<button class="btn pri full" style="margin-top:14px" data-close>Done</button>`);return}
+ if(d.cancel){const o=orders().find(x=>x.id===d.cancel);if(o)modal(`<h3 style="font-size:26px">Cancel token ${o.token}?</h3><p class="meta" style="font-size:15px">${esc(o.name)} has not paid ${rs(o.total)}. The order will be removed from the board and will not count in sales.</p><div style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-close>Keep</button><button class="btn pri" style="flex:1" data-cancelok="${esc(o.id)}">Cancel order</button></div>`);return}
+ if(d.cancelok){const all=orders();const o=all.find(x=>x.id===d.cancelok);if(o&&o.status==="awaiting"){o.status="cancelled";o.cancelledAt=Date.now();saveOrders(all)}b.closest(".modal")?.remove();renderCounter(true);return}
  if(d.st){const all=orders();const o=all.find(x=>x.id===d.id);if(o){o.status=d.st;saveOrders(all)}renderCounter(true);return}
  if(d.slip){const o=orders().find(x=>x.id===d.slip);if(o)modal(`${slipHTML(o,false)}<button class="btn pri full" style="margin-top:14px" data-close>Close</button>`);return}
  if("close" in d){b.closest(".modal")?.remove();return}
@@ -499,11 +562,21 @@ document.addEventListener("click",e=>{
   case "cart":go("cart");break;
   case "back":history.length>1&&history.state?.v?history.back():go(S.view==="pay"?"cart":"menu");break;
   case "topay":if(validate())go("pay");break;
-  case "pay":{if(paying||!cartLines().length)return;paying=true;
+  case "pay":{if(paying||!cartLines().length)return;
+    if(S.app==="cash"){paying=true;placeOrder({pay:"Cash",status:"awaiting"});break}
+    paying=true;
     const amt=rs(cartTotal()),app=APPS.find(a=>a[0]===S.app)[1];
     const ov=overlay(`<div><div class="spin"></div><h3 style="font-size:26px">Opening ${app}…</h3><p class="meta">Confirming payment of ${amt}</p></div>`);
     setTimeout(()=>{ov.innerHTML=`<div><div class="tick">${TICK}</div><h3 style="font-size:28px">${amt} paid</h3><p class="meta">Generating your token…</p></div>`},1800);
     setTimeout(()=>{ov.remove();placeOrder()},3000);break}
+  case "pospay":{if(paying||!cartLines().length)return;const T=cartTotal();
+    if(S.ptype==="cash"){const g=Number(S.given)||0;if(g&&g<T){const e=$("#poserr");e.hidden=false;e.textContent="Received amount is less than "+rs(T);return}paying=true;placeOrder({pay:"Cash",given:g||0})}
+    else{paying=true;placeOrder({pay:"UPI",app:"Counter UPI",noTxn:true})}break}
+  case "posnext":S={...S,view:"menu",cart:{},orderId:null,q:"",note:"",name:"",phone:"",given:"",ptype:"cash"};go("menu");break;
+  case "switchupi":{const all=orders();const o=all.find(x=>x.id===S.orderId);if(!o||o.status!=="awaiting"||paying)return;paying=true;
+    const ov=overlay(`<div><div class="spin"></div><h3 style="font-size:26px">Opening UPI app…</h3><p class="meta">Confirming payment of ${rs(o.total)}</p></div>`);
+    setTimeout(()=>{const a2=orders();const x=a2.find(y=>y.id===o.id);if(x&&x.status==="awaiting"){x.status="new";x.pay="UPI";x.app="UPI";x.txn="UPI"+Math.floor(1e11+Math.random()*9e11);x.paidAt=Date.now();saveOrders(a2)}ov.remove();paying=false;lastSt=x?x.status:"";S.fresh=true;render();S.fresh=false},2200);break}
+  case "report":showReport();break;
   case "again":store.set("elora.current.v1",null);S={...S,cart:{},orderId:null,q:"",note:""};go("menu");break;
   case "sound":store.set("elora.sound.v1",!store.get("elora.sound.v1",true));renderCounter(true);break;
   case "csv":downloadCSV();break;
@@ -517,6 +590,7 @@ document.addEventListener("input",e=>{
  if(t.id==="nm"){S.name=t.value;t.classList.remove("err");$("#nmerr").hidden=true}
  if(t.id==="ph"){t.value=t.value.replace(/\D/g,"").slice(0,10);S.phone=t.value;t.classList.remove("err");$("#pherr").hidden=true}
  if(t.id==="nt"){S.note=t.value}
+ if(t.id==="given"){t.value=t.value.replace(/\D/g,"").slice(0,6);const m=t.closest(".modal");const total=m?Number(m.dataset.total):cartTotal();if(!m)S.given=t.value;const g=Number(t.value)||0;const c=(m||document).querySelector("#chg");if(c){c.textContent=g?(g<total?rs(total-g):rs(g-total)):"₹0";c.previousElementSibling.textContent=g&&g<total?"Short by":"Change to return"}(m||document).querySelectorAll("[data-given]").forEach(x=>x.classList.toggle("on",Number(x.dataset.given)===g));const er=(m||document).querySelector("#cmerr,#poserr");if(er)er.hidden=true}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelector(".modal")?.remove();if(e.key==="Enter"&&e.target.id==="q")e.target.blur()});
 
@@ -524,34 +598,61 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 let seen=null, lastSig="";
 function renderCounter(force){
  const all=orders().filter(o=>dayKey(o.t)===dayKey());
- const sig=JSON.stringify(all.map(o=>o.id+o.status))+store.get("elora.sound.v1",true)+(AC?1:0);
+ const sig=JSON.stringify(all.map(o=>o.id+o.status+(o.status==="awaiting"?mins(o.t):"")))+store.get("elora.sound.v1",true)+(AC?1:0);
  if(!force&&sig===lastSig)return;
  lastSig=sig;
  const ids=new Set(all.map(o=>o.id));
  const fresh=seen?all.filter(o=>!seen.has(o.id)).map(o=>o.id):[];
  if(fresh.length)beep();
  seen=ids;
- const sales=all.reduce((a,o)=>a+o.total,0);
- const avg=all.length?Math.round(sales/all.length):0;
+ const paid=all.filter(isPaid);
+ const sales=paid.reduce((a,o)=>a+o.total,0);
+ const cashL=paid.filter(o=>payOf(o)==="Cash"), upiL=paid.filter(o=>payOf(o)!=="Cash");
+ const cashT=cashL.reduce((a,o)=>a+o.total,0), upiT=upiL.reduce((a,o)=>a+o.total,0);
+ const avg=paid.length?Math.round(sales/paid.length):0;
  const sound=store.get("elora.sound.v1",true);
- const col=(st,title,btn)=>{const list=all.filter(o=>o.status===st);if(st==="done")list.splice(8);else list.reverse();return `<div class="col"><h3>${title}<span>${all.filter(o=>o.status===st).length}</span></h3>${list.length?list.map(o=>card(o,btn,fresh.includes(o.id))).join(""):`<div class="none">Nothing here yet</div>`}</div>`};
- const top={};all.forEach(o=>o.lines.forEach(l=>{top[l.name]=(top[l.name]||0)+l.q}));
+ const col=(st,title,btn)=>{const list=all.filter(o=>o.status===st);if(st==="awaiting")return `<div class="col"><h3>${title}<span>${list.length}</span></h3>${list.length?list.reverse().map(o=>dueCard(o,fresh.includes(o.id))).join(""):`<div class="none">No cash orders waiting</div>`}</div>`;if(st==="done")list.splice(8);else list.reverse();return `<div class="col"><h3>${title}<span>${all.filter(o=>o.status===st).length}</span></h3>${list.length?list.map(o=>card(o,btn,fresh.includes(o.id))).join(""):`<div class="none">Nothing here yet</div>`}</div>`};
+ const top={};paid.forEach(o=>o.lines.forEach(l=>{top[l.name]=(top[l.name]||0)+l.q}));
  const topL=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,6);const tmax=topL[0]?.[1]||1;
- const pay={};all.forEach(o=>{pay[o.app]=(pay[o.app]||0)+o.total});
+ const pay={};paid.forEach(o=>{const k=payOf(o)==="Cash"?"Cash":o.app==="UPI"?"UPI":"UPI · "+o.app;pay[k]=(pay[k]||0)+o.total});
  const payL=Object.entries(pay).sort((a,b)=>b[1]-a[1]);const pmax=payL[0]?.[1]||1;
  const scrollY=window.scrollY;
  $("#root").innerHTML=`<div class="ctr"><div class="ctrtop"><div class="logo">${LOGO}<div><b>Ellora Café</b><small>Counter dashboard · ${fmtD(Date.now())}</small></div></div>
-  <div class="links"><a class="btn gh" href="#">Customer menu</a><a class="btn gh" href="#qr">QR poster</a><button class="btn gh" data-a="sound" aria-pressed="${sound}">Sound alerts: ${sound?"On":"Off"}</button><button class="btn gh" data-a="csv">Download CSV</button><button class="btn gh" data-a="clear">Reset demo</button></div></div>
+  <div class="links"><a class="btn pri" href="#pos">+ New counter order</a><button class="btn gh" data-a="report">Day report</button><a class="btn gh" href="#">Customer menu</a><a class="btn gh" href="#qr">QR poster</a><button class="btn gh" data-a="sound" aria-pressed="${sound}">Sound alerts: ${sound?"On":"Off"}</button><button class="btn gh" data-a="csv">Download CSV</button><button class="btn gh" data-a="clear">Reset demo</button></div></div>
   ${sound&&!AC?`<div class="hint">Tap anywhere on this screen once to turn on the new-order alert sound.</div>`:""}
-  <div class="kpis"><div class="kpi hi"><b>${rs(sales)}</b><span>Today's sales (UPI)</span></div><div class="kpi"><b>${all.length}</b><span>Orders today</span></div><div class="kpi"><b>${rs(avg)}</b><span>Average order</span></div><div class="kpi"><b>${all.filter(o=>o.status==="new").length}</b><span>Being prepared</span></div></div>
-  <div class="cols">${col("new","New orders",["ready","Mark ready"])}${col("ready","Ready for pickup",["done","Collected"])}${col("done","Collected",null)}</div>
+  <div class="kpis"><div class="kpi hi"><b>${rs(sales)}</b><span>Today's sales · ${pl(paid.length,"order")}</span></div><div class="kpi"><b>${rs(cashT)}</b><span>Cash in drawer · ${pl(cashL.length,"order")}</span></div><div class="kpi"><b>${rs(upiT)}</b><span>UPI received · ${pl(upiL.length,"order")}</span></div><div class="kpi"><b>${rs(avg)}</b><span>Average order</span></div></div>
+  <div class="cols">${col("awaiting","Waiting for cash",null)}${col("new","New orders",["ready","Mark ready"])}${col("ready","Ready for pickup",["done","Collected"])}${col("done","Collected",null)}</div>
   <div class="ins"><div class="box"><h3>Top sellers today</h3>${topL.length?topL.map(([n,q])=>`<div class="brow"><span>${esc(n)}</span><b>${q}</b><div class="bt"><i style="width:${q/tmax*100}%"></i></div></div>`).join(""):`<p class="meta">Appears after the first order.</p>`}</div>
-  <div class="box"><h3>Payments by app</h3>${payL.length?payL.map(([n,v])=>`<div class="brow"><span>${esc(n)}</span><b style="min-width:0">${Math.round(v/sales*100)}%</b><div class="bt"><i style="width:${v/pmax*100}%"></i></div></div>`).join(""):`<p class="meta">Appears after the first order.</p>`}</div></div>
-  <p class="demo" style="margin-top:24px">Keep this dashboard open on the counter tablet. New paid orders appear here with an alert. ${DEMO}; demo orders are saved on this device.</p></div>`;
+  <div class="box"><h3>Cash and UPI split</h3>${payL.length?payL.map(([n,v])=>`<div class="brow"><span>${esc(n)}</span><b style="min-width:0">${Math.round(v/sales*100)}%</b><div class="bt"><i style="width:${v/pmax*100}%"></i></div></div>`).join(""):`<p class="meta">Appears after the first order.</p>`}</div></div>
+  <p class="demo" style="margin-top:24px">Keep this dashboard open on the counter tablet. New orders appear here with an alert. Cash orders go to the kitchen only after you tap Cash received. ${DEMO}; demo orders are saved on this device.</p></div>`;
  scrollTo(0,scrollY);
 }
+function dueCard(o,isNew){
+ const m=mins(o.t);
+ return `<div class="oc due ${isNew?"new":""}"><div class="h"><div><div class="t">#${o.token}</div><div class="who">${esc(o.name)}</div><div class="meta">${o.mode==="Takeaway"?"Take away":"Eat here"} · ${fmtT(o.t)} · <span class="${m>=15?"late":""}">waiting ${m} min</span></div></div><div style="text-align:right"><span class="paid due">CASH DUE</span><div style="font-weight:700;margin-top:6px;font-size:20px">${rs(o.total)}</div></div></div>
+ <ul>${o.lines.map(l=>`<li>${l.q} × ${esc(l.name)}${l.size?` <span class="meta">${l.size}</span>`:""}</li>`).join("")}</ul>
+ ${o.note?`<div class="nt">Note: ${esc(o.note)}</div>`:""}
+ <div class="acts"><button class="btn gh" data-cancel="${esc(o.id)}">Cancel</button><button class="btn pri" data-cashfor="${esc(o.id)}">Cash received</button></div></div>`;
+}
+function showReport(){
+ const all=orders().filter(o=>dayKey(o.t)===dayKey());
+ const paid=all.filter(isPaid),sum=l=>l.reduce((a,o)=>a+o.total,0);
+ const cash=paid.filter(o=>payOf(o)==="Cash"),upi=paid.filter(o=>payOf(o)!=="Cash");
+ const due=all.filter(o=>o.status==="awaiting"),can=all.filter(o=>o.status==="cancelled");
+ const items=paid.reduce((a,o)=>a+o.lines.reduce((b,l)=>b+l.q,0),0);
+ const qrN=paid.filter(o=>o.src!=="counter").length;
+ const row=(a,b)=>`<div class="tot"><span>${a}</span><span>${b}</span></div>`;
+ modal(`<div class="rep"><h3 style="font-size:28px">Day report</h3><p class="meta" style="margin:4px 0 12px">${fmtD(Date.now())} · till ${fmtT(Date.now())}</p>
+ <div class="tot big" style="border:0;margin:0;padding:0 0 8px"><span>Total sales</span><span>${rs(sum(paid))}</span></div>
+ ${row("Cash ("+pl(cash.length,"order")+")",rs(sum(cash)))}${row("UPI ("+pl(upi.length,"order")+")",rs(sum(upi)))}
+ <div class="chg"><span>Cash that should be in the drawer</span><b>${rs(sum(cash))}</b></div>
+ <div style="margin-top:12px">${row("Orders paid",paid.length)}${row("Ordered by QR / at counter",qrN+" / "+(paid.length-qrN))}${row("Items sold",items)}${row("Average order",rs(paid.length?Math.round(sum(paid)/paid.length):0))}
+ ${row("Still waiting for cash",due.length+" · "+rs(sum(due)))}${row("Cancelled (not paid)",can.length+" · "+rs(sum(can)))}</div>
+ <p class="meta" style="margin-top:10px">Waiting and cancelled orders are not counted in sales.</p>
+ <div style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-a="csv">Download CSV</button><button class="btn pri" style="flex:1" data-close>Close</button></div></div>`);
+}
 function card(o,btn,isNew){
- return `<div class="oc ${isNew?"new":""}"><div class="h"><div><div class="t">#${o.token}</div><div class="who">${esc(o.name)}</div><div class="meta">${o.mode==="Takeaway"?"Take away":"Eat here"} · ${fmtT(o.t)}${o.phone?" · "+esc(o.phone):""}</div></div><div style="text-align:right"><span class="paid">PAID</span><div style="font-weight:700;margin-top:6px">${rs(o.total)}</div></div></div>
+ return `<div class="oc ${isNew?"new":""}"><div class="h"><div><div class="t">#${o.token}</div><div class="who">${esc(o.name)}</div><div class="meta">${o.mode==="Takeaway"?"Take away":"Eat here"} · ${fmtT(o.t)}${o.phone?" · "+esc(o.phone):""}</div></div><div style="text-align:right"><span class="paid">PAID · ${payOf(o)==="Cash"?"CASH":"UPI"}</span><div style="font-weight:700;margin-top:6px">${rs(o.total)}</div></div></div>
  <ul>${o.lines.map(l=>`<li>${l.q} × ${esc(l.name)}${l.size?` <span class="meta">${l.size}</span>`:""}</li>`).join("")}</ul>
  ${o.note?`<div class="nt">Note: ${esc(o.note)}</div>`:""}
  <div class="acts"><button class="btn gh" data-slip="${esc(o.id)}">View slip</button>${btn?`<button class="btn pri" data-st="${btn[0]}" data-id="${esc(o.id)}">${btn[1]}</button>`:""}</div></div>`;
@@ -569,15 +670,15 @@ function renderPoster(){
 
 /* ---------- boot ---------- */
 let lastSt="";
-function checkDone(){if(S.view!=="done")return;const o=orders().find(x=>x.id===S.orderId);const st=o?o.status:"";if(st!==lastSt){const first=!lastSt;lastSt=st;if(!first){render();if(st==="ready"){beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}}}
+function checkDone(){if(S.view!=="done")return;const o=orders().find(x=>x.id===S.orderId);const st=o?o.status:"";if(st!==lastSt){const first=!lastSt;lastSt=st;if(!first){S.fresh=st==="new";render();S.fresh=false;if(st==="new"||st==="ready"){beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}}}
 addEventListener("hashchange",()=>{seen=null;lastSig="";shell()});
-addEventListener("popstate",e=>{if(location.hash)return;const v=e.state?.v;if(S.view==="done"&&v==="pay"){go("menu");return}S.view=v||"home";render()});
+addEventListener("popstate",e=>{if(location.hash&&location.hash!=="#pos")return;if(!$("#app"))return;const v=e.state?.v;if(S.view==="done"&&(v==="pay"||v==="cart")){go("menu");return}S.view=v||(S.pos?"menu":"home");render()});
 addEventListener("storage",e=>{if(!/^elora\./.test(e.key||""))return;if(location.hash==="#counter")renderCounter();else checkDone()});
 setInterval(()=>{if(location.hash==="#counter")renderCounter();else checkDone()},2500);
 window.claude?.hot?.snapshot?.(()=>S);
 const start=d=>{
  if(d&&d.view)S={...S,...d};
- else{const cur=store.get("elora.current.v1",null);const o=cur&&orders().find(x=>x.id===cur);if(o&&dayKey(o.t)===dayKey()&&o.status!=="done"){S.orderId=o.id;S.view="done";lastSt=o.status}}
+ else{const cur=store.get("elora.current.v1",null);const o=cur&&orders().find(x=>x.id===cur);if(o&&dayKey(o.t)===dayKey()&&o.status!=="done"&&o.status!=="cancelled"){S.orderId=o.id;S.view="done";lastSt=o.status}}
  try{history.replaceState({v:S.view},"")}catch(e){}
  shell();
 };
