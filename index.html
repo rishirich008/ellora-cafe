@@ -350,11 +350,12 @@ function nextToken(){return orders().filter(o=>dayKey(o.t)===dayKey()).reduce((m
 /* ---------- live sync between devices (demo: public MQTT broker) ---------- */
 const BROKER = "wss://broker.hivemq.com:8884/mqtt", BASE = "ellora-cafe-demo-q7k2x9m4/";
 let live=false, synced=false, MQ=null;
+const keep=(o,r)=>o.rs!=null?o.rs>=r:o.t>r;
 function applyEv(ev){
  if(!ev||!ev.k)return;
  const all=orders(), rst=store.get("elora.reset.v2",0);
- if(ev.k==="reset"){if(ev.t>rst){store.set("elora.reset.v2",ev.t);saveOrders(all.filter(o=>o.t>ev.t))}return}
- if(ev.k==="order"){const o=ev.o;if(!o||!o.id||o.t<=rst)return;const ex=all.find(x=>x.id===o.id);if(ex){if((o.upd||0)>(ex.upd||0)){Object.assign(ex,o);saveOrders(all)}return}all.push(o);all.sort((a,b)=>b.t-a.t);saveOrders(all.slice(0,500));return}
+ if(ev.k==="reset"){if(ev.t>rst){store.set("elora.reset.v2",ev.t);saveOrders(all.filter(o=>keep(o,ev.t)))}return}
+ if(ev.k==="order"){const o=ev.o;if(!o||!o.id||!keep(o,rst))return;const ex=all.find(x=>x.id===o.id);if(ex){if((o.upd||0)>(ex.upd||0)){Object.assign(ex,o);saveOrders(all)}return}all.push(o);all.sort((a,b)=>b.t-a.t);saveOrders(all.slice(0,500));return}
  if(ev.k==="patch"){const o=all.find(x=>x.id===ev.id);if(!o||(ev.at||0)<(o.upd||0))return;Object.assign(o,ev.p||{},{upd:ev.at||0});saveOrders(all)}
 }
 function onMsg(topic,buf){
@@ -396,7 +397,7 @@ function shell(){
  const h=location.hash.slice(1);
  if(h==="counter") return renderCounter(true);
  if(h==="qr") return renderPoster();
- if(h==="pos"){if(!S.pos){S={...S,pos:true,cart:{},name:"",phone:"",note:"",given:"",ptype:"cash",orderId:null,q:""}}if(S.view==="home")S.view="menu";$("#root").innerHTML=`<div class="posw"><div id="app"></div></div>`;return render()}
+ if(h==="pos"){if(!S.pos){S={...S,pos:true,cart:{},name:"",phone:"",note:"",given:"",ptype:"cash",mode:"Dine-in",orderId:null,q:""}}if(S.view==="home")S.view="menu";$("#root").innerHTML=`<div class="posw"><div id="app"></div></div>`;return render()}
  if(S.pos){S={...S,pos:false,cart:{},name:"",phone:"",note:"",orderId:null,q:"",view:"home"};const cur=store.get("elora.current.v1",null);const o=cur&&orders().find(x=>x.id===cur);if(o&&dayKey(o.t)===dayKey()&&o.status!=="done"&&o.status!=="cancelled"){S.orderId=o.id;S.view="done";lastSt=o.status}}
  $("#root").innerHTML=`<div class="stage"><div class="side">
   <div class="logo">${LOGO}<div><b>Ellora Café</b><small>Self-service ordering</small></div></div>
@@ -512,16 +513,17 @@ function vDone(){
  if(!o){S.view="home";return vHome()}
  if(o.status==="cancelled") return `<div class="done"><h2 style="font-size:32px;margin-top:30px">This order was cancelled</h2><p class="meta" style="font-size:15px">Token ${o.token} was cancelled at the counter. No payment was taken. You can place a new order.</p><button class="btn pri full" style="margin-top:20px" data-a="again">Place a new order</button></div>`;
  if(o.status==="awaiting") return `<div class="done">
- <h2 style="font-size:32px;margin-top:10px">Pay ${rs(o.total)} at the counter</h2>
+ <h2 style="font-size:32px;margin-top:10px">Pay ${rs(o.total)} at the counter</h2>${live?"":`<p class="meta" style="color:var(--acc);margin:6px 0 0">Connecting to the café… keep this page open.</p>`}
  <div class="tok await"><small>Your token number</small><b>${o.token}</b><span>${esc(o.name)}</span></div>
  <div class="paybox"><b>Show this screen at the counter</b><p class="meta" style="margin:4px 0 0;font-size:15px">Pay ${rs(o.total)} in cash. Your order goes to the kitchen as soon as the counter confirms your payment, and your token slip prints.</p></div>
  <div class="box" style="text-align:left;margin-top:0">${o.lines.map(l=>`<div class="tot" style="color:var(--ink)"><span>${l.q} × ${esc(l.name)}${l.size?" ("+l.size+")":""}</span><span>${rs(l.sum)}</span></div>`).join("")}<div class="tot big"><span>To pay</span><span>${rs(o.total)}</span></div></div>
  <button class="btn gh full" style="margin-top:16px" data-a="switchupi">Pay by UPI instead</button>
+ <button class="btn gh full" style="margin-top:10px" data-a="again">Place another order</button>
  <div class="demo">${DEMO}</div></div>`;
  const st={new:1,ready:2,done:3}[o.status]||1;
  return `<div class="done">
  <div class="tick">${TICK}</div>
- <h2 style="font-size:32px">${st===1?(o.src==="counter"?"Token created":"Paid! Your order is placed."):st===2?"Your order is ready!":"Enjoy your order!"}</h2>
+ <h2 style="font-size:32px">${st===1?(o.src==="counter"?"Token created":"Paid! Your order is placed."):st===2?"Your order is ready!":"Enjoy your order!"}</h2>${live?"":`<p class="meta" style="color:var(--acc);margin:6px 0 0">Connecting to the café… keep this page open.</p>`}
  <div class="tok ${st===2?"ready":""}"><small>Your token number</small><b>${o.token}</b><span>${esc(o.name)}</span></div>
  <div class="steps"><div class="on"></div><div class="${st>=2?"on":""}"></div><div class="${st>=3?"on":""}"></div></div>
  <div class="stl"><span class="on">Preparing</span><span class="${st>=2?"on":""}">Ready at counter</span><span class="${st>=3?"on":""}">Collected</span></div>
@@ -549,7 +551,7 @@ async function placeOrder(){
  const L=cartLines(), t=Date.now();
  if(!L.length){paying=false;go("menu");return}
  const total=L.reduce((a,l)=>a+l.sum,0);
- const o={id:"EL"+Math.random().toString(36).slice(2,8).toUpperCase(),token:nextToken(),name:S.name.trim()||(S.pos?"Walk-in":"Guest"),phone:S.phone,mode:S.mode,note:S.note.trim(),lines:L.map(l=>({name:l.name,size:l.size,q:l.q,sum:l.sum})),total,pay:opt.pay||"UPI",app:"",txn:"",src:S.pos?"counter":"qr",t,status:opt.status||"new",paidAt:opt.status==="awaiting"?null:t};
+ const o={id:"EL"+Math.random().toString(36).slice(2,8).toUpperCase(),token:nextToken(),name:S.name.trim()||(S.pos?"Walk-in":"Guest"),phone:S.phone,mode:S.mode,note:S.note.trim(),lines:L.map(l=>({name:l.name,size:l.size,q:l.q,sum:l.sum})),total,pay:opt.pay||"UPI",app:"",txn:"",src:S.pos?"counter":"qr",t,rs:store.get("elora.reset.v2",0),status:opt.status||"new",paidAt:opt.status==="awaiting"?null:t};
  if(o.pay==="UPI"){o.app=opt.app||APPS.find(a=>a[0]===S.app)?.[1]||"UPI";o.txn=opt.noTxn?"":"UPI"+Math.floor(1e11+Math.random()*9e11)}
  if(opt.given){o.given=opt.given;o.change=opt.given-total}
  send({k:"order",o});
@@ -611,7 +613,7 @@ document.addEventListener("click",e=>{
   case "pospay":{if(paying||!cartLines().length)return;const T=cartTotal();
     if(S.ptype==="cash"){const g=Number(S.given)||0;if(g&&g<T){const e=$("#poserr");e.hidden=false;e.textContent="Received amount is less than "+rs(T);return}paying=true;placeOrder({pay:"Cash",given:g||0})}
     else{paying=true;placeOrder({pay:"UPI",app:"Counter UPI",noTxn:true})}break}
-  case "posnext":S={...S,view:"menu",cart:{},orderId:null,q:"",note:"",name:"",phone:"",given:"",ptype:"cash"};go("menu");break;
+  case "posnext":S={...S,view:"menu",cart:{},orderId:null,q:"",note:"",name:"",phone:"",given:"",ptype:"cash",mode:"Dine-in"};go("menu");break;
   case "switchupi":{const all=orders();const o=all.find(x=>x.id===S.orderId);if(!o||o.status!=="awaiting"||paying)return;paying=true;
     const ov=overlay(`<div><div class="spin"></div><h3 style="font-size:26px">Opening UPI app…</h3><p class="meta">Confirming payment of ${rs(o.total)}</p></div>`);
     setTimeout(()=>{const a2=orders();const x=a2.find(y=>y.id===o.id);if(x&&x.status==="awaiting"){send({k:"patch",id:x.id,p:{status:"new",pay:"UPI",app:"UPI",txn:"UPI"+Math.floor(1e11+Math.random()*9e11),paidAt:Date.now()},at:Date.now()})}ov.remove();paying=false;lastSt=x?x.status:"";S.fresh=true;render();S.fresh=false},2200);break}
@@ -708,8 +710,8 @@ function renderPoster(){
 }
 
 /* ---------- boot ---------- */
-let lastSt="";
-function checkDone(){if(S.view!=="done")return;const o=orders().find(x=>x.id===S.orderId);const st=o?o.status:"";if(st!==lastSt){const first=!lastSt;lastSt=st;if(!first){S.fresh=st==="new";render();S.fresh=false;if(st==="new"||st==="ready"){beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}}}
+let lastSt="", lastLive=null;
+function checkDone(){if(S.view!=="done")return;if(lastLive!==null&&live!==lastLive){lastLive=live;render();return}lastLive=live;const o=orders().find(x=>x.id===S.orderId);const st=o?o.status:"";if(st!==lastSt){const first=!lastSt;lastSt=st;if(!first){S.fresh=st==="new";render();S.fresh=false;if(st==="new"||st==="ready"){beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}}}
 addEventListener("hashchange",()=>{seen=null;lastSig="";shell()});
 addEventListener("popstate",e=>{if(location.hash&&location.hash!=="#pos")return;if(!$("#app"))return;const v=e.state?.v;if(S.view==="done"&&(v==="pay"||v==="cart")){go("menu");return}S.view=v||(S.pos?"menu":"home");render()});
 addEventListener("storage",e=>{if(!/^elora\./.test(e.key||""))return;if(location.hash==="#counter")renderCounter();else checkDone()});
