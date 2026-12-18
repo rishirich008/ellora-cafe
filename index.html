@@ -228,6 +228,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 <div id="root"><p style="padding:24px;color:#c2a88d">Loading Ellora Café menu…</p></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
 <script>
 {
 const HOME_URL = "https://rishirich008.github.io/ellora-cafe/";
@@ -342,9 +343,44 @@ function beep(){if(!AC||!store.get("elora.sound.v1",true))return;try{[0,.2].forE
 /* ---------- state ---------- */
 let S = {view:"home",cat:"hot",q:"",cart:{},size:{},name:"",phone:"",note:"",mode:"Dine-in",app:"gpay",orderId:null,pos:false,ptype:"cash",given:""};
 let paying = false;
-const orders = ()=>store.get("elora.orders.v1",[]);
-const saveOrders = o=>store.set("elora.orders.v1",o);
-function nextToken(){let t=store.get("elora.token.v1",{d:"",n:100});if(t.d!==dayKey())t={d:dayKey(),n:100};t.n++;store.set("elora.token.v1",t);return t.n}
+const orders = ()=>store.get("elora.orders.v2",[]);
+const saveOrders = o=>store.set("elora.orders.v2",o);
+function nextToken(){return orders().filter(o=>dayKey(o.t)===dayKey()).reduce((m,o)=>Math.max(m,o.token||0),100)+1}
+
+/* ---------- live sync between devices (demo: public MQTT broker) ---------- */
+const BROKER = "wss://broker.hivemq.com:8884/mqtt", BASE = "ellora-cafe-demo-q7k2x9m4/";
+let live=false, synced=false, MQ=null;
+function applyEv(ev){
+ if(!ev||!ev.k)return;
+ const all=orders(), rst=store.get("elora.reset.v2",0);
+ if(ev.k==="reset"){if(ev.t>rst){store.set("elora.reset.v2",ev.t);saveOrders(all.filter(o=>o.t>ev.t))}return}
+ if(ev.k==="order"){const o=ev.o;if(!o||!o.id||o.t<=rst)return;const ex=all.find(x=>x.id===o.id);if(ex){if((o.upd||0)>(ex.upd||0)){Object.assign(ex,o);saveOrders(all)}return}all.push(o);all.sort((a,b)=>b.t-a.t);saveOrders(all.slice(0,500));return}
+ if(ev.k==="patch"){const o=all.find(x=>x.id===ev.id);if(!o||(ev.at||0)<(o.upd||0))return;Object.assign(o,ev.p||{},{upd:ev.at||0});saveOrders(all)}
+}
+function onMsg(topic,buf){
+ const txt=buf?buf.toString():"";if(!txt)return;
+ let v;try{v=JSON.parse(txt)}catch(e){return}
+ if(topic===BASE+"reset")applyEv({k:"reset",t:Number(v.t)||0});
+ else if(topic.indexOf(BASE+"o/")===0)applyEv({k:"order",o:v});
+ refresh();
+}
+function connect(){
+ if(!window.mqtt){live=false;synced=true;return}
+ try{
+  MQ=mqtt.connect(BROKER,{connectTimeout:8000,reconnectPeriod:3000,keepalive:30,clean:true,clientId:"ellora_"+Math.random().toString(16).slice(2,10)});
+  MQ.on("connect",()=>{live=true;MQ.subscribe(BASE+"#",{qos:1},()=>setTimeout(()=>{synced=true;refresh()},800));refresh()});
+  MQ.on("message",onMsg);
+  ["close","offline","error"].forEach(n=>MQ.on(n,()=>{live=false;refresh()}));
+ }catch(e){synced=true}
+}
+function pub(topic,obj){try{if(MQ)MQ.publish(topic,obj==null?"":JSON.stringify(obj),{qos:1,retain:true})}catch(e){}}
+function ready(){return new Promise(r=>{if(synced)return r();const t0=Date.now();const iv=setInterval(()=>{if(synced||Date.now()-t0>4000){clearInterval(iv);r()}},100)})}
+function send(ev){
+ if(ev.k==="reset"){const ids=orders().map(o=>o.id);applyEv(ev);pub(BASE+"reset",{t:ev.t});ids.forEach(id=>pub(BASE+"o/"+id,null))}
+ else{applyEv(ev);const id=ev.k==="order"?ev.o.id:ev.id;const o=orders().find(x=>x.id===id);if(o)pub(BASE+"o/"+id,o)}
+ refresh();
+}
+function refresh(){if(location.hash==="#counter")renderCounter();else if(typeof checkDone==="function")checkDone()}
 function cartLines(){return Object.entries(S.cart).filter(([k,q])=>q>0&&ITEMS[k.split("|")[0]]).map(([k,q])=>{const [id,sz]=k.split("|");const it=ITEMS[id];const p=it.sized?it.price[sz==="L"?1:0]:it.price;return{k,name:it.name,size:it.sized?(sz==="L"?"Large":"Medium"):"",q,p,sum:p*q}})}
 const cartCount = ()=>cartLines().reduce((a,l)=>a+l.q,0);
 const cartTotal = ()=>cartLines().reduce((a,l)=>a+l.sum,0);
@@ -365,7 +401,7 @@ function shell(){
  $("#root").innerHTML=`<div class="stage"><div class="side">
   <div class="logo">${LOGO}<div><b>Ellora Café</b><small>Self-service ordering</small></div></div>
   <h1 style="margin-top:30px">Scan. Choose. Pay. <i>Token in hand.</i></h1>
-  <p class="lead">No queue at the counter. Customers scan the QR, browse the menu on their phone and pay by UPI, or choose to pay cash at the counter. The order appears on the counter dashboard instantly, and a token slip with their name prints for them.</p>
+  <p class="lead">No queue at the counter. Customers scan the QR, browse the menu on their phone and pay by UPI, or choose to pay cash at the counter. The order appears live on the counter dashboard, and a token slip with their name prints for them.</p>
   <div class="flow"><div><b>1</b><span>Scan the QR</span></div><div><b>2</b><span>Choose items</span></div><div><b>3</b><span>Pay by UPI or cash</span></div><div><b>4</b><span>Collect with token</span></div></div>
   <div class="qrbox"><div class="q" id="sideqr"></div><div><h3>Try it on your phone</h3><p>Scan this code with your phone camera to open the same menu.</p></div></div>
   <div class="links"><a class="btn pri" href="#counter">Open counter dashboard</a><a class="btn gh" href="#qr">QR poster</a></div>
@@ -505,15 +541,16 @@ function slipHTML(o,anim){
 }
 
 /* ---------- actions ---------- */
-function placeOrder(){
+async function placeOrder(){
+ const opt=arguments[0]||{};
+ await ready();
  const L=cartLines(), t=Date.now();
  if(!L.length){paying=false;go("menu");return}
- const opt=arguments[0]||{};
  const total=L.reduce((a,l)=>a+l.sum,0);
- const o={id:"EL"+String(t).slice(-6),token:nextToken(),name:S.name.trim()||(S.pos?"Walk-in":"Guest"),phone:S.phone,mode:S.mode,note:S.note.trim(),lines:L.map(l=>({name:l.name,size:l.size,q:l.q,sum:l.sum})),total,pay:opt.pay||"UPI",app:"",txn:"",src:S.pos?"counter":"qr",t,status:opt.status||"new",paidAt:opt.status==="awaiting"?null:t};
+ const o={id:"EL"+Math.random().toString(36).slice(2,8).toUpperCase(),token:nextToken(),name:S.name.trim()||(S.pos?"Walk-in":"Guest"),phone:S.phone,mode:S.mode,note:S.note.trim(),lines:L.map(l=>({name:l.name,size:l.size,q:l.q,sum:l.sum})),total,pay:opt.pay||"UPI",app:"",txn:"",src:S.pos?"counter":"qr",t,status:opt.status||"new",paidAt:opt.status==="awaiting"?null:t};
  if(o.pay==="UPI"){o.app=opt.app||APPS.find(a=>a[0]===S.app)?.[1]||"UPI";o.txn=opt.noTxn?"":"UPI"+Math.floor(1e11+Math.random()*9e11)}
  if(opt.given){o.given=opt.given;o.change=opt.given-total}
- const all=orders();all.unshift(o);saveOrders(all.slice(0,500));
+ send({k:"order",o});
  if(!S.pos)store.set("elora.current.v1",o.id);
  S.orderId=o.id;S.cart={};S.note="";S.given="";S.fresh=o.status!=="awaiting";lastSt=o.status;paying=false;
  if(S.pos){S.name="";S.phone=""}
@@ -550,10 +587,10 @@ document.addEventListener("click",e=>{
  if(d.given){const inM=b.closest(".modal");if(inM){const i=inM.querySelector("#given");i.value=d.given;i.dispatchEvent(new Event("input",{bubbles:true}));inM.querySelectorAll("[data-given]").forEach(x=>x.classList.toggle("on",x===b))}else{S.given=d.given;render()}return}
  if(d.cashfor){const o=orders().find(x=>x.id===d.cashfor);if(o)modal(`<h3 style="font-size:26px">Cash for token ${o.token}</h3><p class="meta" style="font-size:15px;margin:6px 0 0">${esc(o.name)} · ${o.lines.reduce((a,l)=>a+l.q,0)} items</p><div class="amt" style="padding:10px 0 0"><b>${rs(o.total)}</b></div>${cashPad(o.total,"")}<div class="errmsg" id="cmerr" hidden></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn gh" style="flex:1" data-close>Back</button><button class="btn pri" style="flex:2" data-cashok="${esc(o.id)}">Cash received</button></div>`).dataset.total=o.total;return}
  if(d.cashok){const m=b.closest(".modal");const g=Number(m.querySelector("#given").value)||0;const all=orders();const o=all.find(x=>x.id===d.cashok);if(!o)return;if(g&&g<o.total){const e=m.querySelector("#cmerr");e.hidden=false;e.textContent="Received amount is less than "+rs(o.total);return}
-  if(o.status==="awaiting"){o.status="new";o.pay="Cash";o.paidAt=Date.now();if(g){o.given=g;o.change=g-o.total}saveOrders(all)}m.remove();renderCounter(true);modal(`<div style="text-align:center"><div class="tick">${TICK}</div><h3 style="font-size:26px">Token ${o.token} confirmed</h3>${o.given?`<p style="font-size:18px">Return change: <b>${rs(o.change)}</b></p>`:""}<p class="meta">Order sent to the kitchen. Slip printed.</p></div>${slipHTML(o,true)}<button class="btn pri full" style="margin-top:14px" data-close>Done</button>`);return}
+  if(o.status==="awaiting"){const pp={status:"new",pay:"Cash",paidAt:Date.now()};if(g){pp.given=g;pp.change=g-o.total}Object.assign(o,pp);send({k:"patch",id:o.id,p:pp,at:Date.now()})}m.remove();renderCounter(true);modal(`<div style="text-align:center"><div class="tick">${TICK}</div><h3 style="font-size:26px">Token ${o.token} confirmed</h3>${o.given?`<p style="font-size:18px">Return change: <b>${rs(o.change)}</b></p>`:""}<p class="meta">Order sent to the kitchen. Slip printed.</p></div>${slipHTML(o,true)}<button class="btn pri full" style="margin-top:14px" data-close>Done</button>`);return}
  if(d.cancel){const o=orders().find(x=>x.id===d.cancel);if(o)modal(`<h3 style="font-size:26px">Cancel token ${o.token}?</h3><p class="meta" style="font-size:15px">${esc(o.name)} has not paid ${rs(o.total)}. The order will be removed from the board and will not count in sales.</p><div style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-close>Keep</button><button class="btn pri" style="flex:1" data-cancelok="${esc(o.id)}">Cancel order</button></div>`);return}
- if(d.cancelok){const all=orders();const o=all.find(x=>x.id===d.cancelok);if(o&&o.status==="awaiting"){o.status="cancelled";o.cancelledAt=Date.now();saveOrders(all)}b.closest(".modal")?.remove();renderCounter(true);return}
- if(d.st){const all=orders();const o=all.find(x=>x.id===d.id);if(o){o.status=d.st;saveOrders(all)}renderCounter(true);return}
+ if(d.cancelok){const all=orders();const o=all.find(x=>x.id===d.cancelok);if(o&&o.status==="awaiting"){send({k:"patch",id:o.id,p:{status:"cancelled",cancelledAt:Date.now()},at:Date.now()})}b.closest(".modal")?.remove();renderCounter(true);return}
+ if(d.st){send({k:"patch",id:d.id,p:{status:d.st},at:Date.now()});renderCounter(true);return}
  if(d.slip){const o=orders().find(x=>x.id===d.slip);if(o)modal(`${slipHTML(o,false)}<button class="btn pri full" style="margin-top:14px" data-close>Close</button>`);return}
  if("close" in d){b.closest(".modal")?.remove();return}
  switch(d.a){
@@ -575,13 +612,13 @@ document.addEventListener("click",e=>{
   case "posnext":S={...S,view:"menu",cart:{},orderId:null,q:"",note:"",name:"",phone:"",given:"",ptype:"cash"};go("menu");break;
   case "switchupi":{const all=orders();const o=all.find(x=>x.id===S.orderId);if(!o||o.status!=="awaiting"||paying)return;paying=true;
     const ov=overlay(`<div><div class="spin"></div><h3 style="font-size:26px">Opening UPI app…</h3><p class="meta">Confirming payment of ${rs(o.total)}</p></div>`);
-    setTimeout(()=>{const a2=orders();const x=a2.find(y=>y.id===o.id);if(x&&x.status==="awaiting"){x.status="new";x.pay="UPI";x.app="UPI";x.txn="UPI"+Math.floor(1e11+Math.random()*9e11);x.paidAt=Date.now();saveOrders(a2)}ov.remove();paying=false;lastSt=x?x.status:"";S.fresh=true;render();S.fresh=false},2200);break}
+    setTimeout(()=>{const a2=orders();const x=a2.find(y=>y.id===o.id);if(x&&x.status==="awaiting"){send({k:"patch",id:x.id,p:{status:"new",pay:"UPI",app:"UPI",txn:"UPI"+Math.floor(1e11+Math.random()*9e11),paidAt:Date.now()},at:Date.now()})}ov.remove();paying=false;lastSt=x?x.status:"";S.fresh=true;render();S.fresh=false},2200);break}
   case "report":showReport();break;
   case "again":store.set("elora.current.v1",null);S={...S,cart:{},orderId:null,q:"",note:""};go("menu");break;
   case "sound":store.set("elora.sound.v1",!store.get("elora.sound.v1",true));renderCounter(true);break;
   case "csv":downloadCSV();break;
-  case "clear":modal(`<h3 style="font-size:26px">Reset all demo orders?</h3><p class="meta" style="font-size:15px">All orders saved on this device will be removed and tokens will start again from 101.</p><div style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-close>Cancel</button><button class="btn pri" style="flex:1" data-a="clearyes">Reset</button></div>`);break;
-  case "clearyes":saveOrders([]);store.set("elora.token.v1",{d:"",n:100});store.set("elora.current.v1",null);b.closest(".modal")?.remove();renderCounter(true);break;
+  case "clear":modal(`<h3 style="font-size:26px">Reset all demo orders?</h3><p class="meta" style="font-size:15px">All demo orders will be cleared on every phone and screen, and tokens will start again from 101.</p><div style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-close>Cancel</button><button class="btn pri" style="flex:1" data-a="clearyes">Reset</button></div>`);break;
+  case "clearyes":send({k:"reset",t:Date.now()});store.set("elora.current.v1",null);b.closest(".modal")?.remove();renderCounter(true);break;
  }
 });
 document.addEventListener("input",e=>{
@@ -598,7 +635,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 let seen=null, lastSig="";
 function renderCounter(force){
  const all=orders().filter(o=>dayKey(o.t)===dayKey());
- const sig=JSON.stringify(all.map(o=>o.id+o.status+(o.status==="awaiting"?mins(o.t):"")))+store.get("elora.sound.v1",true)+(AC?1:0);
+ const sig=live+JSON.stringify(all.map(o=>o.id+o.status+(o.status==="awaiting"?mins(o.t):"")))+store.get("elora.sound.v1",true)+(AC?1:0);
  if(!force&&sig===lastSig)return;
  lastSig=sig;
  const ids=new Set(all.map(o=>o.id));
@@ -617,14 +654,14 @@ function renderCounter(force){
  const pay={};paid.forEach(o=>{const k=payOf(o)==="Cash"?"Cash":o.app==="UPI"?"UPI":"UPI · "+o.app;pay[k]=(pay[k]||0)+o.total});
  const payL=Object.entries(pay).sort((a,b)=>b[1]-a[1]);const pmax=payL[0]?.[1]||1;
  const scrollY=window.scrollY;
- $("#root").innerHTML=`<div class="ctr"><div class="ctrtop"><div class="logo">${LOGO}<div><b>Ellora Café</b><small>Counter dashboard · ${fmtD(Date.now())}</small></div></div>
+ $("#root").innerHTML=`<div class="ctr"><div class="ctrtop"><div class="logo">${LOGO}<div><b>Ellora Café</b><small>Counter dashboard · ${fmtD(Date.now())} · <span style="color:${live?"var(--ok)":"var(--acc)"}">${live?"● Live":"○ Connecting…"}</span></small></div></div>
   <div class="links"><a class="btn pri" href="#pos">+ New counter order</a><button class="btn gh" data-a="report">Day report</button><a class="btn gh" href="#">Customer menu</a><a class="btn gh" href="#qr">QR poster</a><button class="btn gh" data-a="sound" aria-pressed="${sound}">Sound alerts: ${sound?"On":"Off"}</button><button class="btn gh" data-a="csv">Download CSV</button><button class="btn gh" data-a="clear">Reset demo</button></div></div>
   ${sound&&!AC?`<div class="hint">Tap anywhere on this screen once to turn on the new-order alert sound.</div>`:""}
   <div class="kpis"><div class="kpi hi"><b>${rs(sales)}</b><span>Today's sales · ${pl(paid.length,"order")}</span></div><div class="kpi"><b>${rs(cashT)}</b><span>Cash in drawer · ${pl(cashL.length,"order")}</span></div><div class="kpi"><b>${rs(upiT)}</b><span>UPI received · ${pl(upiL.length,"order")}</span></div><div class="kpi"><b>${rs(avg)}</b><span>Average order</span></div></div>
   <div class="cols">${col("awaiting","Waiting for cash",null)}${col("new","New orders",["ready","Mark ready"])}${col("ready","Ready for pickup",["done","Collected"])}${col("done","Collected",null)}</div>
   <div class="ins"><div class="box"><h3>Top sellers today</h3>${topL.length?topL.map(([n,q])=>`<div class="brow"><span>${esc(n)}</span><b>${q}</b><div class="bt"><i style="width:${q/tmax*100}%"></i></div></div>`).join(""):`<p class="meta">Appears after the first order.</p>`}</div>
   <div class="box"><h3>Cash and UPI split</h3>${payL.length?payL.map(([n,v])=>`<div class="brow"><span>${esc(n)}</span><b style="min-width:0">${Math.round(v/sales*100)}%</b><div class="bt"><i style="width:${v/pmax*100}%"></i></div></div>`).join(""):`<p class="meta">Appears after the first order.</p>`}</div></div>
-  <p class="demo" style="margin-top:24px">Keep this dashboard open on the counter tablet. New orders appear here with an alert. Cash orders go to the kitchen only after you tap Cash received. ${DEMO}; demo orders are saved on this device.</p></div>`;
+  <p class="demo" style="margin-top:24px">Keep this dashboard open on the counter tablet. New orders appear here with an alert. Cash orders go to the kitchen only after you tap Cash received. Orders from any phone appear here live. ${DEMO}.</p></div>`;
  scrollTo(0,scrollY);
 }
 function dueCard(o,isNew){
@@ -681,6 +718,7 @@ const start=d=>{
  else{const cur=store.get("elora.current.v1",null);const o=cur&&orders().find(x=>x.id===cur);if(o&&dayKey(o.t)===dayKey()&&o.status!=="done"&&o.status!=="cancelled"){S.orderId=o.id;S.view="done";lastSt=o.status}}
  try{history.replaceState({v:S.view},"")}catch(e){}
  shell();
+ connect();
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

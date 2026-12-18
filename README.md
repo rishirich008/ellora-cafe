@@ -7,4 +7,4 @@ Self-service ordering demo. Customers scan the QR, choose from the menu, pay by 
 - New counter order (walk-in, cash or UPI): `/#pos`
 - QR poster: `/#qr`
 
-Payments are simulated in this demo. Orders are stored in the browser of the device in use.
+Payments are simulated in this demo. For the demo, orders sync live between phones and the dashboard through a public MQTT broker (broker.hivemq.com); a real launch needs a private backend.
