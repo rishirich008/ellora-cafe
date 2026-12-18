@@ -491,7 +491,8 @@ function vPay(){
 }
 function cashPad(total,given){
  const g=Number(given)||0;
- const ups=[...new Set([...[10,20,50,100,200,500].map(d=>Math.ceil(total/d)*d),100,200,500,1000,2000].filter(n=>n>total))].sort((x,y)=>x-y);
+ const ups=[...new Set([10,20,50,100,200,500].map(d=>Math.ceil(total/d)*d).filter(n=>n>total))].sort((x,y)=>x-y);
+ if(ups.length<2)ups.push(Math.ceil(total/500)*500+500);
  const notes=[total,...ups].slice(0,6);
  return `<div class="cashg">${notes.map(n=>`<button data-given="${n}" class="${g===n?"on":""}">${n===total?"Exact":rs(n)}</button>`).join("")}</div>
  <label for="given">Cash received from customer</label><input class="in" id="given" inputmode="numeric" value="${esc(given)}" placeholder="${total}">
