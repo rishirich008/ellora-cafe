@@ -9,7 +9,7 @@
 <meta property="og:title" content="Ellora Café: Order & Pay">
 <meta property="og:description" content="Scan, choose, pay by UPI and get your token number instantly.">
 <meta name="theme-color" content="#1b110b">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='21' fill='%23d9b48a'/%3E%3Cellipse cx='22' cy='22' rx='8' ry='12' fill='%233a2114' transform='rotate(30 22 22)'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='21' fill='%23f6efe2'/%3E%3Cg transform='translate%284.4 8.5%29 scale%28.55%29'%3E%3Cpath d='M2 46C9 43 14 39 19 36c4-2 6-4 9-5c3-2 5-5 8-7c3-2 5-4 7-6h17l-1 3h-1v24z' fill='%235b2a1c'/%3E%3Cpath d='M45 27h12v19H45z' fill='%23f6efe2'/%3E%3Cpath d='M47.5 27h7v2.2h-1.6v13.6h1.6V46h-7v-3.2h1.6V29.2h-1.6z' fill='%235b2a1c'/%3E%3Cpath d='M43 21.5h17M14 41l7-3M24 35l5-2M33 29l4-3' stroke='%23f6efe2' stroke-width='.9' stroke-linecap='round'/%3E%3Cpath d='M50 16c-3-2.5 1.5-4.5 0-7.5s.5-5 3.5-6.5c1.8-.8 3 .8 1.6 1.8M55.5 16c-2-2 1-3.8 0-6s.8-3.6 2.4-4.4' stroke='%235b2a1c' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400;500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -58,7 +58,7 @@ h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-heigh
 #app{background:var(--bg);min-height:100dvh;position:relative;display:flex;flex-direction:column}#app>*{flex:none}
 .hero{flex:1 0 auto!important;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;padding:28px 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 0%,#5a3820 0%,var(--bg) 65%)}
 .logo{display:flex;align-items:center;gap:12px}
-.logo b{font-family:"DM Serif Display";font-weight:400;font-size:30px;font-style:italic;line-height:1}
+.logo b{font-family:"DM Serif Display";font-weight:400;font-size:27px;text-transform:uppercase;letter-spacing:.03em;line-height:1}
 .logo small{display:block;color:var(--mute);font-size:13px}
 .cupart{margin:10px auto;width:min(78%,300px)}
 .hero h2{font-size:44px;margin-bottom:10px}
@@ -159,6 +159,9 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 .cut{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;margin:10px 22px}
 .cut:before,.cut:after{content:"";flex:1;border-top:2px dashed var(--line)}
 @media(min-width:760px){.modal .in2:has(.slips2){max-width:720px}.slips2{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}.slips2 .cut{writing-mode:vertical-rl;align-self:stretch;margin:24px 0}.slips2 .cut:before,.slips2 .cut:after{border-top:0;border-left:2px dashed var(--line)}.slips2 .slipwrap,.slips2 .sliplab{margin-left:10px;margin-right:10px}}
+.btn.wa{background:#173524;color:#8fe3ae;border:1px solid #2c6a45;width:100%;margin-top:10px}
+.btn.wa.sent{opacity:.55}
+.wanote{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;color:#8fe3ae;margin-top:12px}
 .sliplab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:0 22px 6px}
 .slip .c{text-align:center}
 .slip hr{border:0;border-top:1px dashed #777;margin:8px 0}
@@ -333,7 +336,8 @@ const ICONS = {
  bowl:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#d9b48a" stroke-width="2" stroke-linecap="round"><path d="M4 15h24a12 12 0 0 1-24 0z"/><path d="M10 11c2-2 4 2 6 0s4 2 6 0"/><path d="M20 4l-6 10"/></svg>'
 };
 const CUP = '<svg viewBox="0 0 300 220" fill="none" aria-hidden="true"><ellipse cx="140" cy="200" rx="120" ry="14" fill="#0d0805"/><path d="M50 90h180v40a80 80 0 0 1-80 80h-20a80 80 0 0 1-80-80z" fill="#f3dfc4"/><path d="M230 104h16a28 28 0 0 1 0 56h-24" stroke="#f3dfc4" stroke-width="14" fill="none"/><ellipse cx="140" cy="90" rx="90" ry="16" fill="#6b4028"/><ellipse cx="140" cy="90" rx="70" ry="10" fill="#a8693f"/><path d="M118 90c10-8 34-8 44 0c-10 6-34 6-44 0z" fill="#f3dfc4"/><g stroke="#d9b48a" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M110 60c-10-14 10-20 0-36"/><path d="M140 60c-10-14 10-20 0-36"/><path d="M170 60c-10-14 10-20 0-36"/></g></svg>';
-const LOGO = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#d9b48a"/><ellipse cx="22" cy="22" rx="8" ry="12" fill="#3a2114" transform="rotate(30 22 22)"/><path d="M16 13c6 5 6 13 12 18" stroke="#d9b48a" stroke-width="2" fill="none"/></svg>';
+const BIGMARK = '<svg width="120" height="90" viewBox="0 0 64 48" aria-hidden="true"><path d="M2 46C9 43 14 39 19 36c4-2 6-4 9-5c3-2 5-5 8-7c3-2 5-4 7-6h17l-1 3h-1v24z" fill="#5b2a1c"/><path d="M45 27h12v19H45z" fill="#f3e6d3"/><path d="M47.5 27h7v2.2h-1.6v13.6h1.6V46h-7v-3.2h1.6V29.2h-1.6z" fill="#5b2a1c"/><path d="M43 21.5h17M14 41l7-3M24 35l5-2M33 29l4-3" stroke="#f3e6d3" stroke-width=".9" stroke-linecap="round"/><path d="M50 16c-3-2.5 1.5-4.5 0-7.5s.5-5 3.5-6.5c1.8-.8 3 .8 1.6 1.8M55.5 16c-2-2 1-3.8 0-6s.8-3.6 2.4-4.4" stroke="#5b2a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+const LOGO = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#f6efe2"/><g transform="translate(4.4 8.5) scale(.55)"><path d="M2 46C9 43 14 39 19 36c4-2 6-4 9-5c3-2 5-5 8-7c3-2 5-4 7-6h17l-1 3h-1v24z" fill="#5b2a1c"/><path d="M45 27h12v19H45z" fill="#f6efe2"/><path d="M47.5 27h7v2.2h-1.6v13.6h1.6V46h-7v-3.2h1.6V29.2h-1.6z" fill="#5b2a1c"/><path d="M43 21.5h17M14 41l7-3M24 35l5-2M33 29l4-3" stroke="#f6efe2" stroke-width=".9" stroke-linecap="round"/><path d="M50 16c-3-2.5 1.5-4.5 0-7.5s.5-5 3.5-6.5c1.8-.8 3 .8 1.6 1.8M55.5 16c-2-2 1-3.8 0-6s.8-3.6 2.4-4.4" stroke="#5b2a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/></g></svg>';
 const TICK = '<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#10351f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21l7 7 15-16"/></svg>';
 
 /* ---------- helpers ---------- */
@@ -413,7 +417,7 @@ function shell(){
  if(h==="pos"){if(!S.pos){S={...S,pos:true,cart:{},name:"",phone:"",note:"",given:"",ptype:"cash",mode:"Dine-in",orderId:null,q:""}}if(S.view==="home")S.view="menu";$("#root").innerHTML=`<div class="posw"><div id="app"></div></div>`;return render()}
  if(S.pos){S={...S,pos:false,cart:{},name:"",phone:"",note:"",orderId:null,q:"",view:"home"};const cur=store.get("elora.current.v1",null);const o=cur&&orders().find(x=>x.id===cur);if(o&&dayKey(o.t)===dayKey()&&o.status!=="done"&&o.status!=="cancelled"){S.orderId=o.id;S.view="done";lastSt=o.status}}
  $("#root").innerHTML=`<div class="stage"><div class="side">
-  <div class="logo">${LOGO}<div><b>Ellora Café</b><small>Self-service ordering</small></div></div>
+  <div class="logo">${LOGO}<div><b>Ellora Cafe</b><small>Self-service ordering</small></div></div>
   <h1 style="margin-top:30px">Scan. Choose. Pay. <i>Token in hand.</i></h1>
   <p class="lead">No queue at the counter. Customers scan the QR, browse the menu on their phone and pay by UPI, or choose to pay cash at the counter. The order appears live on the counter dashboard, and the printer gives two slips: a customer copy with their name and token, and a kitchen copy (KOT) for the barista.</p>
   <div class="flow"><div><b>1</b><span>Scan the QR</span></div><div><b>2</b><span>Choose items</span></div><div><b>3</b><span>Pay by UPI or cash</span></div><div><b>4</b><span>Collect with token</span></div></div>
@@ -435,8 +439,8 @@ function render(){
 
 /* ---------- customer views ---------- */
 function vHome(){return `<div class="hero">
- <div class="logo">${LOGO}<div><b>Ellora Café</b><small>Coffee · Shakes · Bites</small></div></div>
- <div><div class="cupart">${CUP}</div>
+ <div class="logo">${LOGO}<div><b>Ellora Cafe</b><small>Coffee · Sandwiches · Rolls · Dessert</small></div></div>
+ <div><div style="width:170px;height:170px;border-radius:50%;background:#f3e6d3;display:grid;place-items:center;margin:0 auto 10px;box-shadow:0 20px 50px #0007">${BIGMARK.replace('width="120" height="90"','width="130" height="98"')}</div>
  <span class="tbl">Scan · Order · Pay</span>
  <h2 style="margin-top:14px">Your coffee, <i>one tap away.</i></h2>
  <p>Browse the menu, order and pay online. Your token number arrives instantly, no queue.</p>
@@ -450,7 +454,7 @@ function vMenu(){
   return `<div class="sec"><h3>${c.name}</h3>${c.sized?'<div class="sub">Available in Medium and Large</div>':""}${its.map(itemRow).join("")}</div>`}).join("");
  if(!body) body=`<div class="empty">No items match "${esc(S.q)}"</div>`;
  const n=cartCount();
- return `<div class="top"><div class="toprow"><div class="logo">${LOGO}<div><b style="font-size:24px">Ellora Café</b><small>${S.pos?"Counter order":"Order & pay"}</small></div></div>${S.pos?`<a class="tbl" href="#counter">← Dashboard</a>`:""}${n&&!S.pos?`<button class="tbl" data-a="cart">Cart · ${n}</button>`:""}</div>
+ return `<div class="top"><div class="toprow"><div class="logo">${LOGO}<div><b style="font-size:22px">Ellora Cafe</b><small>${S.pos?"Counter order":"Order & pay"}</small></div></div>${S.pos?`<a class="tbl" href="#counter">← Dashboard</a>`:""}${n&&!S.pos?`<button class="tbl" data-a="cart">Cart · ${n}</button>`:""}</div>
  <input class="search" id="q" type="search" placeholder="Search: cold coffee, oreo, maggi…" value="${esc(S.q)}" autocomplete="off" aria-label="Search the menu">
  ${q?"":`<div class="chips scroll">${MENU.map(c=>`<button class="chip ${c.id===S.cat?"on":""}" data-cat="${c.id}">${c.name}</button>`).join("")}</div>`}</div>
  ${body}<div style="height:20px"></div>
@@ -476,8 +480,9 @@ function vCart(){
  <div class="box"><label for="nm" style="margin-top:0">${S.pos?"Customer name (optional)":"Your name (printed on your token)"}</label>
   <input class="in" id="nm" value="${esc(S.name)}" placeholder="${S.pos?"Walk-in":"e.g. Rahul"}" autocomplete="given-name" maxlength="24">
   <div class="errmsg" id="nmerr" hidden>Please enter your name</div>
-  <label for="ph">Mobile number (optional)</label>
+  <label for="ph">WhatsApp number (optional)</label>
   <input class="in" id="ph" type="tel" value="${esc(S.phone)}" inputmode="numeric" placeholder="10-digit number" maxlength="10" autocomplete="tel-national">
+  <div class="meta" style="font-size:12px;margin-top:4px">Get your token and an "order ready" message on WhatsApp.</div>
   <div class="errmsg" id="pherr" hidden>Enter a 10-digit mobile number, or leave it empty</div>
   <label for="nt">Any special request? (optional)</label>
   <input class="in" id="nt" value="${esc(S.note)}" placeholder="Less sugar, no ice, extra cheese…" maxlength="80">
@@ -538,6 +543,7 @@ function vDone(){
  <div class="tick">${TICK}</div>
  <h2 style="font-size:32px">${st===1?(o.src==="counter"?"Token created":"Paid! Your order is placed."):st===2?"Your order is ready!":"Enjoy your order!"}</h2>${live?"":`<p class="meta" style="color:var(--acc);margin:6px 0 0">Connecting to the café… keep this page open.</p>`}
  <div class="tok ${st===2?"ready":""}"><small>Your token number</small><b>${o.token}</b><span>${esc(o.name)}</span></div>
+ ${o.phone?`<div class="wanote">${WAI}Updates on WhatsApp: +91 ${esc(o.phone)}</div>`:""}
  <div class="steps"><div class="on"></div><div class="${st>=2?"on":""}"></div><div class="${st>=3?"on":""}"></div></div>
  <div class="stl"><span class="on">Preparing</span><span class="${st>=2?"on":""}">Ready at counter</span><span class="${st>=3?"on":""}">Collected</span></div>
  <p class="meta" style="margin:14px 0 0">${st===2?`Token ${o.token} is ready. Please collect it at the counter.`:st===1?"We'll update this screen when your order is ready. Keep this page open.":"Thank you for visiting Ellora Café."}</p>
@@ -547,7 +553,7 @@ function vDone(){
  <div class="demo">${DEMO}</div></div>`;
 }
 function slipHTML(o,anim){
- return `<div class="slip ${anim?"":"still"}"><div class="cp">CUSTOMER COPY</div><div class="c"><b style="font-size:16px">ELLORA CAFE</b><br>Coffee · Shakes · Bites</div><hr>
+ return `<div class="slip ${anim?"":"still"}"><div class="cp">CUSTOMER COPY</div><div class="c"><b style="font-size:18px">ELLORA CAFE</b><br><span style="font-size:11px">COFFEE · SANDWICHES · ROLLS · DESSERT</span></div><hr>
  <div class="c">TOKEN NO.</div><div class="tk">${o.token}</div><div class="nm">${esc(o.name)}</div><div class="c">${o.mode==="Takeaway"?"TAKE AWAY":"EAT HERE"}</div><hr>
  <div class="r"><span>${fmtD(o.t)}</span><span>${fmtT(o.t)}</span></div><div class="r"><span>Order</span><span>${esc(o.id)}</span></div><hr>
  ${o.lines.map(l=>`<div class="r"><span>${l.q} x ${esc(l.name)}${l.size?" ("+l.size[0]+")":""}</span><span>${l.sum}</span></div>`).join("")}
@@ -575,6 +581,21 @@ function twoSlips(o,anim){
 }
 function slipModal(o,anim,top){
  return modal(`${top||""}<div class="slips2">${twoSlips(o,anim)}</div><div class="noprint" style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-print>Print</button><button class="btn pri" style="flex:2" data-close>${top?"Done":"Close"}</button></div>`);
+}
+
+const WAI='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.1-1.2l-.5-.3z"/></svg>';
+function waLink(o,kind){
+ const hi=/^(walk-in|guest)$/i.test(o.name)?"Hi":"Hi "+o.name;
+ const items=o.lines.map(l=>l.q+" x "+l.name+(l.size?" ("+l.size+")":"")).join("\n");
+ const t=kind==="ready"
+  ?`*Ellora Cafe*\n${hi}, your order is *ready*!\nToken *${o.token}*. Please collect it at the counter.\nThank you, visit again!`
+  :`*Ellora Cafe*\n${hi}, your order is confirmed.\n\nToken: *${o.token}*\n${items}\nTotal: Rs ${o.total} (${isPaid(o)?"Paid · "+(payOf(o)==="Cash"?"Cash":"UPI"):"pay at counter"})\n${o.mode==="Takeaway"?"Take away":"Eat here"}\n\nWe'll message you here when your order is ready.`;
+ return "https://wa.me/91"+o.phone+"?text="+encodeURIComponent(t);
+}
+function waBtn(o,kind){
+ if(!o.phone)return "";
+ const sent=kind==="ready"?o.waR:o.waT;
+ return `<a class="btn wa ${sent?"sent":""}" href="${waLink(o,kind)}" target="_blank" rel="noopener" data-wa="${esc(o.id)}|${kind}">${WAI}${sent?(kind==="ready"?"Ready message sent · send again":"Token sent · send again"):(kind==="ready"?"WhatsApp: order ready":"Send token on WhatsApp")}</a>`;
 }
 
 /* ---------- actions ---------- */
@@ -624,10 +645,11 @@ document.addEventListener("click",e=>{
  if(d.given){const inM=b.closest(".modal");if(inM){const i=inM.querySelector("#given");i.value=d.given;i.dispatchEvent(new Event("input",{bubbles:true}));inM.querySelectorAll("[data-given]").forEach(x=>x.classList.toggle("on",x===b))}else{S.given=d.given;render()}return}
  if(d.cashfor){const o=orders().find(x=>x.id===d.cashfor);if(o)modal(`<h3 style="font-size:26px">Cash for token ${o.token}</h3><p class="meta" style="font-size:15px;margin:6px 0 0">${esc(o.name)} · ${o.lines.reduce((a,l)=>a+l.q,0)} items</p><div class="amt" style="padding:10px 0 0"><b>${rs(o.total)}</b></div>${cashPad(o.total,"")}<div class="errmsg" id="cmerr" hidden></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn gh" style="flex:1" data-close>Back</button><button class="btn pri" style="flex:2" data-cashok="${esc(o.id)}">Cash received</button></div>`).dataset.total=o.total;return}
  if(d.cashok){const m=b.closest(".modal");const g=Number(m.querySelector("#given").value)||0;const all=orders();const o=all.find(x=>x.id===d.cashok);if(!o)return;if(g&&g<o.total){const e=m.querySelector("#cmerr");e.hidden=false;e.textContent="Received amount is less than "+rs(o.total);return}
-  if(o.status==="awaiting"){const pp={status:"new",pay:"Cash",paidAt:Date.now()};if(g){pp.given=g;pp.change=g-o.total}Object.assign(o,pp);send({k:"patch",id:o.id,p:pp,at:Date.now()})}m.remove();renderCounter(true);slipModal(o,true,`<div class="noprint" style="text-align:center"><div class="tick">${TICK}</div><h3 style="font-size:26px">Token ${o.token} confirmed</h3>${o.given?`<p style="font-size:18px">Return change: <b>${rs(o.change)}</b></p>`:""}<p class="meta">Customer copy and kitchen copy printed.</p></div>`);return}
+  if(o.status==="awaiting"){const pp={status:"new",pay:"Cash",paidAt:Date.now()};if(g){pp.given=g;pp.change=g-o.total}Object.assign(o,pp);send({k:"patch",id:o.id,p:pp,at:Date.now()})}m.remove();renderCounter(true);slipModal(o,true,`<div class="noprint" style="text-align:center"><div class="tick">${TICK}</div><h3 style="font-size:26px">Token ${o.token} confirmed</h3>${o.given?`<p style="font-size:18px">Return change: <b>${rs(o.change)}</b></p>`:""}<p class="meta">Customer copy and kitchen copy printed.</p>${waBtn(o,"token")}</div>`);return}
  if(d.cancel){const o=orders().find(x=>x.id===d.cancel);if(o)modal(`<h3 style="font-size:26px">Cancel token ${o.token}?</h3><p class="meta" style="font-size:15px">${esc(o.name)} has not paid ${rs(o.total)}. The order will be removed from the board and will not count in sales.</p><div style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-close>Keep</button><button class="btn pri" style="flex:1" data-cancelok="${esc(o.id)}">Cancel order</button></div>`);return}
  if(d.cancelok){const all=orders();const o=all.find(x=>x.id===d.cancelok);if(o&&o.status==="awaiting"){send({k:"patch",id:o.id,p:{status:"cancelled",cancelledAt:Date.now()},at:Date.now()})}b.closest(".modal")?.remove();renderCounter(true);return}
- if(d.st){send({k:"patch",id:d.id,p:{status:d.st},at:Date.now()});renderCounter(true);return}
+ if(d.wa){e.preventDefault();const [id,k]=d.wa.split("|");try{open(b.href,"_blank","noopener")}catch(x){}send({k:"patch",id,p:k==="ready"?{waR:true}:{waT:true},at:Date.now()});renderCounter(true);return}
+ if(d.st){const o=orders().find(x=>x.id===d.id);const p={status:d.st};if(d.st==="ready"&&o&&o.phone&&!o.waR){p.waR=true;try{open(waLink(o,"ready"),"_blank","noopener")}catch(x){}}send({k:"patch",id:d.id,p,at:Date.now()});renderCounter(true);return}
  if(d.slip){const o=orders().find(x=>x.id===d.slip);if(o)slipModal(o,false);return}
  if("print" in d){document.body.classList.add("prn");setTimeout(()=>{try{print()}catch(x){}document.body.classList.remove("prn")},50);return}
  if("close" in d){b.closest(".modal")?.remove();return}
@@ -692,7 +714,7 @@ function renderCounter(force){
  const pay={};paid.forEach(o=>{const k=payOf(o)==="Cash"?"Cash":o.app==="UPI"?"UPI":"UPI · "+o.app;pay[k]=(pay[k]||0)+o.total});
  const payL=Object.entries(pay).sort((a,b)=>b[1]-a[1]);const pmax=payL[0]?.[1]||1;
  const scrollY=window.scrollY;
- $("#root").innerHTML=`<div class="ctr"><div class="ctrtop"><div class="logo">${LOGO}<div><b>Ellora Café</b><small>Counter dashboard · ${fmtD(Date.now())} · <span style="color:${live?"var(--ok)":"var(--acc)"}">${live?"● Live":"○ Connecting…"}</span></small></div></div>
+ $("#root").innerHTML=`<div class="ctr"><div class="ctrtop"><div class="logo">${LOGO}<div><b>Ellora Cafe</b><small>Counter dashboard · ${fmtD(Date.now())} · <span style="color:${live?"var(--ok)":"var(--acc)"}">${live?"● Live":"○ Connecting…"}</span></small></div></div>
   <div class="links"><a class="btn pri" href="#pos">+ New counter order</a><button class="btn gh" data-a="report">Day report</button><a class="btn gh" href="#">Customer menu</a><a class="btn gh" href="#qr">QR poster</a><button class="btn gh" data-a="sound" aria-pressed="${sound}">Sound alerts: ${sound?"On":"Off"}</button><button class="btn gh" data-a="csv">Download CSV</button><button class="btn gh" data-a="clear">Reset demo</button></div></div>
   ${sound&&!AC?`<div class="hint">Tap anywhere on this screen once to turn on the new-order alert sound.</div>`:""}
   <div class="kpis"><div class="kpi hi"><b>${rs(sales)}</b><span>Today's sales · ${pl(paid.length,"order")}</span></div><div class="kpi"><b>${rs(cashT)}</b><span>Cash in drawer · ${pl(cashL.length,"order")}</span></div><div class="kpi"><b>${rs(upiT)}</b><span>UPI received · ${pl(upiL.length,"order")}</span></div><div class="kpi"><b>${rs(avg)}</b><span>Average order</span></div></div>
@@ -730,12 +752,12 @@ function card(o,btn,isNew){
  return `<div class="oc ${isNew?"new":""}"><div class="h"><div><div class="t">#${o.token}</div><div class="who">${esc(o.name)}</div><div class="meta">${o.mode==="Takeaway"?"Take away":"Eat here"} · ${fmtT(o.t)}${o.phone?" · "+esc(o.phone):""}</div></div><div style="text-align:right"><span class="paid">PAID · ${payOf(o)==="Cash"?"CASH":"UPI"}</span><div style="font-weight:700;margin-top:6px">${rs(o.total)}</div></div></div>
  <ul>${o.lines.map(l=>`<li>${l.q} × ${esc(l.name)}${l.size?` <span class="meta">${l.size}</span>`:""}</li>`).join("")}</ul>
  ${o.note?`<div class="nt">Note: ${esc(o.note)}</div>`:""}
- <div class="acts"><button class="btn gh" data-slip="${esc(o.id)}">View slips</button>${btn?`<button class="btn pri" data-st="${btn[0]}" data-id="${esc(o.id)}">${btn[1]}</button>`:""}</div></div>`;
+ <div class="acts"><button class="btn gh" data-slip="${esc(o.id)}">View slips</button>${btn?`<button class="btn pri" data-st="${btn[0]}" data-id="${esc(o.id)}">${btn[1]}</button>`:""}</div>${o.status==="new"?waBtn(o,"token"):o.status==="ready"?waBtn(o,"ready"):""}</div>`;
 }
 
 /* ---------- QR poster ---------- */
 function renderPoster(){
- $("#root").innerHTML=`<div class="std"><div><div class="card"><div style="display:flex;justify-content:center">${LOGO}</div><h2 style="margin-top:10px">Ellora Café</h2><p>Coffee · Shakes · Bites</p>
+ $("#root").innerHTML=`<div class="std"><div><div class="card"><div style="display:flex;justify-content:center">${BIGMARK}</div><h2 style="margin-top:2px;font-style:normal;letter-spacing:.03em;color:#5b2a1c">ELLORA CAFE</h2><p style="letter-spacing:.06em;font-size:12px">COFFEE · SANDWICHES · ROLLS · DESSERT</p>
  <div class="q" id="stdqr"></div><h3 style="font-size:26px">Scan to order</h3>
  <div class="bigstep"><span>Scan</span><span>Choose</span><span>Pay</span><span>Get token</span></div>
  <p style="margin-top:14px;font-size:13px">No queue. Order and pay on your phone.</p></div>
