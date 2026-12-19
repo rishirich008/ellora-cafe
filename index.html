@@ -9,7 +9,7 @@
 <meta property="og:title" content="Ellora Café: Order & Pay">
 <meta property="og:description" content="Scan, choose, pay by UPI and get your token number instantly.">
 <meta name="theme-color" content="#1b110b">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='21' fill='%23f6efe2'/%3E%3Cg transform='translate%284.4 8.5%29 scale%28.55%29'%3E%3Cpath d='M2 46C9 43 14 39 19 36c4-2 6-4 9-5c3-2 5-5 8-7c3-2 5-4 7-6h17l-1 3h-1v24z' fill='%235b2a1c'/%3E%3Cpath d='M45 27h12v19H45z' fill='%23f6efe2'/%3E%3Cpath d='M47.5 27h7v2.2h-1.6v13.6h1.6V46h-7v-3.2h1.6V29.2h-1.6z' fill='%235b2a1c'/%3E%3Cpath d='M43 21.5h17M14 41l7-3M24 35l5-2M33 29l4-3' stroke='%23f6efe2' stroke-width='.9' stroke-linecap='round'/%3E%3Cpath d='M50 16c-3-2.5 1.5-4.5 0-7.5s.5-5 3.5-6.5c1.8-.8 3 .8 1.6 1.8M55.5 16c-2-2 1-3.8 0-6s.8-3.6 2.4-4.4' stroke='%235b2a1c' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400;500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -58,6 +58,7 @@ h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-heigh
 #app{background:var(--bg);min-height:100dvh;position:relative;display:flex;flex-direction:column}#app>*{flex:none}
 .hero{flex:1 0 auto!important;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;padding:28px 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 50% 0%,#5a3820 0%,var(--bg) 65%)}
 .logo{display:flex;align-items:center;gap:12px}
+.lgb{flex:none;width:66px;height:46px;border-radius:14px;background:#fffaf2;display:grid;place-items:center}.lgb img{width:56px;height:auto;display:block}
 .logo b{font-family:"DM Serif Display";font-weight:400;font-size:27px;text-transform:uppercase;letter-spacing:.03em;line-height:1}
 .logo small{display:block;color:var(--mute);font-size:13px}
 .cupart{margin:10px auto;width:min(78%,300px)}
@@ -336,8 +337,8 @@ const ICONS = {
  bowl:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#d9b48a" stroke-width="2" stroke-linecap="round"><path d="M4 15h24a12 12 0 0 1-24 0z"/><path d="M10 11c2-2 4 2 6 0s4 2 6 0"/><path d="M20 4l-6 10"/></svg>'
 };
 const CUP = '<svg viewBox="0 0 300 220" fill="none" aria-hidden="true"><ellipse cx="140" cy="200" rx="120" ry="14" fill="#0d0805"/><path d="M50 90h180v40a80 80 0 0 1-80 80h-20a80 80 0 0 1-80-80z" fill="#f3dfc4"/><path d="M230 104h16a28 28 0 0 1 0 56h-24" stroke="#f3dfc4" stroke-width="14" fill="none"/><ellipse cx="140" cy="90" rx="90" ry="16" fill="#6b4028"/><ellipse cx="140" cy="90" rx="70" ry="10" fill="#a8693f"/><path d="M118 90c10-8 34-8 44 0c-10 6-34 6-44 0z" fill="#f3dfc4"/><g stroke="#d9b48a" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M110 60c-10-14 10-20 0-36"/><path d="M140 60c-10-14 10-20 0-36"/><path d="M170 60c-10-14 10-20 0-36"/></g></svg>';
-const BIGMARK = '<svg width="120" height="90" viewBox="0 0 64 48" aria-hidden="true"><path d="M2 46C9 43 14 39 19 36c4-2 6-4 9-5c3-2 5-5 8-7c3-2 5-4 7-6h17l-1 3h-1v24z" fill="#5b2a1c"/><path d="M45 27h12v19H45z" fill="#f3e6d3"/><path d="M47.5 27h7v2.2h-1.6v13.6h1.6V46h-7v-3.2h1.6V29.2h-1.6z" fill="#5b2a1c"/><path d="M43 21.5h17M14 41l7-3M24 35l5-2M33 29l4-3" stroke="#f3e6d3" stroke-width=".9" stroke-linecap="round"/><path d="M50 16c-3-2.5 1.5-4.5 0-7.5s.5-5 3.5-6.5c1.8-.8 3 .8 1.6 1.8M55.5 16c-2-2 1-3.8 0-6s.8-3.6 2.4-4.4" stroke="#5b2a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
-const LOGO = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#f6efe2"/><g transform="translate(4.4 8.5) scale(.55)"><path d="M2 46C9 43 14 39 19 36c4-2 6-4 9-5c3-2 5-5 8-7c3-2 5-4 7-6h17l-1 3h-1v24z" fill="#5b2a1c"/><path d="M45 27h12v19H45z" fill="#f6efe2"/><path d="M47.5 27h7v2.2h-1.6v13.6h1.6V46h-7v-3.2h1.6V29.2h-1.6z" fill="#5b2a1c"/><path d="M43 21.5h17M14 41l7-3M24 35l5-2M33 29l4-3" stroke="#f6efe2" stroke-width=".9" stroke-linecap="round"/><path d="M50 16c-3-2.5 1.5-4.5 0-7.5s.5-5 3.5-6.5c1.8-.8 3 .8 1.6 1.8M55.5 16c-2-2 1-3.8 0-6s.8-3.6 2.4-4.4" stroke="#5b2a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/></g></svg>';
+const BIGMARK = '<img src="logo.png" alt="Ellora Cafe logo" width="150" height="91" style="display:block;width:150px;height:auto">';
+const LOGO = '<span class="lgb"><img src="logo.png" alt="" width="54" height="33"></span>';
 const TICK = '<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#10351f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21l7 7 15-16"/></svg>';
 
 /* ---------- helpers ---------- */
@@ -440,7 +441,7 @@ function render(){
 /* ---------- customer views ---------- */
 function vHome(){return `<div class="hero">
  <div class="logo">${LOGO}<div><b>Ellora Cafe</b><small>Coffee · Sandwiches · Rolls · Dessert</small></div></div>
- <div><div style="width:170px;height:170px;border-radius:50%;background:#f3e6d3;display:grid;place-items:center;margin:0 auto 10px;box-shadow:0 20px 50px #0007">${BIGMARK.replace('width="120" height="90"','width="130" height="98"')}</div>
+ <div><div style="width:170px;height:170px;border-radius:50%;background:#fffaf2;display:grid;place-items:center;margin:0 auto 10px;box-shadow:0 20px 50px #0007">${BIGMARK}</div>
  <span class="tbl">Scan · Order · Pay</span>
  <h2 style="margin-top:14px">Your coffee, <i>one tap away.</i></h2>
  <p>Browse the menu, order and pay online. Your token number arrives instantly, no queue.</p>
@@ -553,7 +554,7 @@ function vDone(){
  <div class="demo">${DEMO}</div></div>`;
 }
 function slipHTML(o,anim){
- return `<div class="slip ${anim?"":"still"}"><div class="cp">CUSTOMER COPY</div><div class="c"><b style="font-size:18px">ELLORA CAFE</b><br><span style="font-size:11px">COFFEE · SANDWICHES · ROLLS · DESSERT</span></div><hr>
+ return `<div class="slip ${anim?"":"still"}"><div class="cp">CUSTOMER COPY</div><div class="c"><img src="logo.png" alt="" style="width:110px;height:auto;filter:grayscale(1) contrast(1.4);margin:4px auto 2px;display:block"><b style="font-size:18px">ELLORA CAFE</b><br><span style="font-size:11px">COFFEE · SANDWICHES · ROLLS · DESSERT</span></div><hr>
  <div class="c">TOKEN NO.</div><div class="tk">${o.token}</div><div class="nm">${esc(o.name)}</div><div class="c">${o.mode==="Takeaway"?"TAKE AWAY":"EAT HERE"}</div><hr>
  <div class="r"><span>${fmtD(o.t)}</span><span>${fmtT(o.t)}</span></div><div class="r"><span>Order</span><span>${esc(o.id)}</span></div><hr>
  ${o.lines.map(l=>`<div class="r"><span>${l.q} x ${esc(l.name)}${l.size?" ("+l.size[0]+")":""}</span><span>${l.sum}</span></div>`).join("")}
