@@ -149,6 +149,17 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 .slip{background:var(--paper);color:#1d1d1d;font:13px/1.45 "Courier Prime",monospace;padding:16px 14px 20px;text-align:left;animation:feed 2.2s steps(22) both;-webkit-mask:linear-gradient(#000 calc(100% - 8px),transparent 0),conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;mask:linear-gradient(#000 calc(100% - 8px),transparent 0),conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%}
 .slip.still{animation:none}
 @keyframes feed{from{transform:translateY(-100%)}}
+.slip.d2{animation-delay:2.3s}
+.slip .kh{background:#1d1d1d;color:var(--paper);text-align:center;font-weight:700;letter-spacing:.08em;padding:4px 0;margin:-4px 0 8px}
+.slip .cp{text-align:center;font-size:11px;letter-spacing:.12em}
+.slip .ki{font-size:15px;font-weight:700;padding:2px 0;overflow-wrap:anywhere}
+.slip .ki small{font-size:12px;font-weight:700;border:1px solid #1d1d1d;padding:0 4px;margin-left:4px;white-space:nowrap}
+.slip .kn{border:2px solid #1d1d1d;padding:6px 8px;font-weight:700;font-size:14px;margin-top:8px;overflow-wrap:anywhere}
+.slip .km{text-align:center;font-weight:700;font-size:16px;border:2px solid #1d1d1d;padding:2px 0;margin-top:6px}
+.cut{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;margin:10px 22px}
+.cut:before,.cut:after{content:"";flex:1;border-top:2px dashed var(--line)}
+@media(min-width:760px){.modal .in2:has(.slips2){max-width:720px}.slips2{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}.slips2 .cut{writing-mode:vertical-rl;align-self:stretch;margin:24px 0}.slips2 .cut:before,.slips2 .cut:after{border-top:0;border-left:2px dashed var(--line)}.slips2 .slipwrap,.slips2 .sliplab{margin-left:10px;margin-right:10px}}
+.sliplab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:0 22px 6px}
 .slip .c{text-align:center}
 .slip hr{border:0;border-top:1px dashed #777;margin:8px 0}
 .slip .r{display:flex;justify-content:space-between;gap:8px}
@@ -220,7 +231,9 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 .card p{margin:4px 0;color:#6b4e37}
 .card .bigstep{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-weight:600;font-size:14px}
 .card .bigstep span{background:#2a1a10;color:var(--foam);border-radius:99px;padding:6px 12px}
-@media print{.std .links{display:none}.card{box-shadow:none}body{background:#fff}}
+@media print{.std .links{display:none}.card{box-shadow:none}body{background:#fff}
+body.prn #root{display:none}body.prn .modal{position:static;background:none;padding:0;display:block}body.prn .modal .in2{border:0;background:#fff;padding:0;max-height:none;overflow:visible;max-width:80mm}
+body.prn .noprint,body.prn .sliplab{display:none}body.prn .slip{-webkit-mask:none;mask:none;animation:none;background:#fff}body.prn .slipwrap{margin:0}body.prn .slips2{display:block}body.prn .cut{break-after:page;color:#000;writing-mode:horizontal-tb}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -402,7 +415,7 @@ function shell(){
  $("#root").innerHTML=`<div class="stage"><div class="side">
   <div class="logo">${LOGO}<div><b>Ellora Café</b><small>Self-service ordering</small></div></div>
   <h1 style="margin-top:30px">Scan. Choose. Pay. <i>Token in hand.</i></h1>
-  <p class="lead">No queue at the counter. Customers scan the QR, browse the menu on their phone and pay by UPI, or choose to pay cash at the counter. The order appears live on the counter dashboard, and a token slip with their name prints for them.</p>
+  <p class="lead">No queue at the counter. Customers scan the QR, browse the menu on their phone and pay by UPI, or choose to pay cash at the counter. The order appears live on the counter dashboard, and the printer gives two slips: a customer copy with their name and token, and a kitchen copy (KOT) for the barista.</p>
   <div class="flow"><div><b>1</b><span>Scan the QR</span></div><div><b>2</b><span>Choose items</span></div><div><b>3</b><span>Pay by UPI or cash</span></div><div><b>4</b><span>Collect with token</span></div></div>
   <div class="qrbox"><div class="q" id="sideqr"></div><div><h3>Try it on your phone</h3><p>Scan this code with your phone camera to open the same menu.</p></div></div>
   <div class="links"><a class="btn pri" href="#counter">Open counter dashboard</a><a class="btn gh" href="#qr">QR poster</a></div>
@@ -528,13 +541,13 @@ function vDone(){
  <div class="steps"><div class="on"></div><div class="${st>=2?"on":""}"></div><div class="${st>=3?"on":""}"></div></div>
  <div class="stl"><span class="on">Preparing</span><span class="${st>=2?"on":""}">Ready at counter</span><span class="${st>=3?"on":""}">Collected</span></div>
  <p class="meta" style="margin:14px 0 0">${st===2?`Token ${o.token} is ready. Please collect it at the counter.`:st===1?"We'll update this screen when your order is ready. Keep this page open.":"Thank you for visiting Ellora Café."}</p>
- <div class="printer"><div class="pr-head"><span><i></i>Token printer</span><span>Slip printed</span></div><div class="pr-slot"></div>
- <div class="slipwrap">${slipHTML(o,S.fresh)}</div></div>
+ <div class="printer"><div class="pr-head"><span><i></i>Token printer</span><span>${S.pos?"2 slips printed":"Your copy"}</span></div><div class="pr-slot"></div>
+ ${S.pos?twoSlips(o,S.fresh):`<div class="slipwrap">${slipHTML(o,S.fresh)}</div>`}</div>
  ${S.pos?`<div style="display:grid;gap:10px;margin-top:20px"><button class="btn pri full" data-a="posnext">Next counter order</button><a class="btn gh full" href="#counter">Back to dashboard</a></div>`:`<button class="btn gh full" style="margin-top:20px" data-a="again">Place another order</button>`}
  <div class="demo">${DEMO}</div></div>`;
 }
 function slipHTML(o,anim){
- return `<div class="slip ${anim?"":"still"}"><div class="c"><b style="font-size:16px">ELLORA CAFE</b><br>Coffee · Shakes · Bites</div><hr>
+ return `<div class="slip ${anim?"":"still"}"><div class="cp">CUSTOMER COPY</div><div class="c"><b style="font-size:16px">ELLORA CAFE</b><br>Coffee · Shakes · Bites</div><hr>
  <div class="c">TOKEN NO.</div><div class="tk">${o.token}</div><div class="nm">${esc(o.name)}</div><div class="c">${o.mode==="Takeaway"?"TAKE AWAY":"EAT HERE"}</div><hr>
  <div class="r"><span>${fmtD(o.t)}</span><span>${fmtT(o.t)}</span></div><div class="r"><span>Order</span><span>${esc(o.id)}</span></div><hr>
  ${o.lines.map(l=>`<div class="r"><span>${l.q} x ${esc(l.name)}${l.size?" ("+l.size[0]+")":""}</span><span>${l.sum}</span></div>`).join("")}
@@ -542,6 +555,26 @@ function slipHTML(o,anim){
  <div class="r"><b>TOTAL</b><b>Rs ${o.total}</b></div>
  ${payOf(o)==="Cash"?`<div class="r"><span>PAID · CASH</span><span>Rs ${o.total}</span></div>${o.given?`<div class="r"><span>Cash given</span><span>Rs ${o.given}</span></div><div class="r"><span>Change</span><span>Rs ${o.change}</span></div>`:""}`:`<div class="r"><span>PAID · UPI</span><span>${esc(o.app)}</span></div>${o.txn?`<div class="r"><span>Txn</span><span>${esc(o.txn)}</span></div>`:""}`}<hr>
  <div class="c">Collect your order when<br>your token is called.<br>Thank you, visit again!</div></div>`;
+}
+
+function kotHTML(o,anim){
+ const n=o.lines.reduce((a,l)=>a+l.q,0);
+ return `<div class="slip ${anim?"d2":"still"}"><div class="kh">KITCHEN COPY · KOT</div>
+ <div class="c">TOKEN NO.</div><div class="tk">${o.token}</div><div class="nm">${esc(o.name)}</div>
+ <div class="km">${o.mode==="Takeaway"?"TAKE AWAY · PACK IT":"EAT HERE"}</div><hr>
+ <div class="r"><span>${fmtT(o.paidAt||o.t)}</span><span>${o.src==="counter"?"Counter order":"QR order"}</span></div><hr>
+ ${o.lines.map(l=>`<div class="ki">${l.q} x ${esc(l.name)}${l.size?`<small>${l.size.toUpperCase()}</small>`:""}</div>`).join("")}<hr>
+ <div class="r"><span>Total items</span><b>${n}</b></div>
+ ${o.note?`<div class="kn">NOTE: ${esc(o.note)}</div>`:""}
+ <hr><div class="c">PAID · ${payOf(o)==="Cash"?"CASH":"UPI"} · ${esc(o.id)}</div></div>`;
+}
+function twoSlips(o,anim){
+ return `<div class="part"><div class="sliplab"><span>Part 1 · hand to customer</span></div><div class="slipwrap">${slipHTML(o,anim)}</div></div>
+ <div class="cut">✂ auto-cut</div>
+ <div class="part"><div class="sliplab"><span>Part 2 · to barista / kitchen</span></div><div class="slipwrap">${kotHTML(o,anim)}</div></div>`;
+}
+function slipModal(o,anim,top){
+ return modal(`${top||""}<div class="slips2">${twoSlips(o,anim)}</div><div class="noprint" style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-print>Print</button><button class="btn pri" style="flex:2" data-close>${top?"Done":"Close"}</button></div>`);
 }
 
 /* ---------- actions ---------- */
@@ -591,11 +624,12 @@ document.addEventListener("click",e=>{
  if(d.given){const inM=b.closest(".modal");if(inM){const i=inM.querySelector("#given");i.value=d.given;i.dispatchEvent(new Event("input",{bubbles:true}));inM.querySelectorAll("[data-given]").forEach(x=>x.classList.toggle("on",x===b))}else{S.given=d.given;render()}return}
  if(d.cashfor){const o=orders().find(x=>x.id===d.cashfor);if(o)modal(`<h3 style="font-size:26px">Cash for token ${o.token}</h3><p class="meta" style="font-size:15px;margin:6px 0 0">${esc(o.name)} · ${o.lines.reduce((a,l)=>a+l.q,0)} items</p><div class="amt" style="padding:10px 0 0"><b>${rs(o.total)}</b></div>${cashPad(o.total,"")}<div class="errmsg" id="cmerr" hidden></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn gh" style="flex:1" data-close>Back</button><button class="btn pri" style="flex:2" data-cashok="${esc(o.id)}">Cash received</button></div>`).dataset.total=o.total;return}
  if(d.cashok){const m=b.closest(".modal");const g=Number(m.querySelector("#given").value)||0;const all=orders();const o=all.find(x=>x.id===d.cashok);if(!o)return;if(g&&g<o.total){const e=m.querySelector("#cmerr");e.hidden=false;e.textContent="Received amount is less than "+rs(o.total);return}
-  if(o.status==="awaiting"){const pp={status:"new",pay:"Cash",paidAt:Date.now()};if(g){pp.given=g;pp.change=g-o.total}Object.assign(o,pp);send({k:"patch",id:o.id,p:pp,at:Date.now()})}m.remove();renderCounter(true);modal(`<div style="text-align:center"><div class="tick">${TICK}</div><h3 style="font-size:26px">Token ${o.token} confirmed</h3>${o.given?`<p style="font-size:18px">Return change: <b>${rs(o.change)}</b></p>`:""}<p class="meta">Order sent to the kitchen. Slip printed.</p></div>${slipHTML(o,true)}<button class="btn pri full" style="margin-top:14px" data-close>Done</button>`);return}
+  if(o.status==="awaiting"){const pp={status:"new",pay:"Cash",paidAt:Date.now()};if(g){pp.given=g;pp.change=g-o.total}Object.assign(o,pp);send({k:"patch",id:o.id,p:pp,at:Date.now()})}m.remove();renderCounter(true);slipModal(o,true,`<div class="noprint" style="text-align:center"><div class="tick">${TICK}</div><h3 style="font-size:26px">Token ${o.token} confirmed</h3>${o.given?`<p style="font-size:18px">Return change: <b>${rs(o.change)}</b></p>`:""}<p class="meta">Customer copy and kitchen copy printed.</p></div>`);return}
  if(d.cancel){const o=orders().find(x=>x.id===d.cancel);if(o)modal(`<h3 style="font-size:26px">Cancel token ${o.token}?</h3><p class="meta" style="font-size:15px">${esc(o.name)} has not paid ${rs(o.total)}. The order will be removed from the board and will not count in sales.</p><div style="display:flex;gap:10px;margin-top:14px"><button class="btn gh" style="flex:1" data-close>Keep</button><button class="btn pri" style="flex:1" data-cancelok="${esc(o.id)}">Cancel order</button></div>`);return}
  if(d.cancelok){const all=orders();const o=all.find(x=>x.id===d.cancelok);if(o&&o.status==="awaiting"){send({k:"patch",id:o.id,p:{status:"cancelled",cancelledAt:Date.now()},at:Date.now()})}b.closest(".modal")?.remove();renderCounter(true);return}
  if(d.st){send({k:"patch",id:d.id,p:{status:d.st},at:Date.now()});renderCounter(true);return}
- if(d.slip){const o=orders().find(x=>x.id===d.slip);if(o)modal(`${slipHTML(o,false)}<button class="btn pri full" style="margin-top:14px" data-close>Close</button>`);return}
+ if(d.slip){const o=orders().find(x=>x.id===d.slip);if(o)slipModal(o,false);return}
+ if("print" in d){document.body.classList.add("prn");setTimeout(()=>{try{print()}catch(x){}document.body.classList.remove("prn")},50);return}
  if("close" in d){b.closest(".modal")?.remove();return}
  switch(d.a){
   case "start":go("menu");break;
@@ -696,7 +730,7 @@ function card(o,btn,isNew){
  return `<div class="oc ${isNew?"new":""}"><div class="h"><div><div class="t">#${o.token}</div><div class="who">${esc(o.name)}</div><div class="meta">${o.mode==="Takeaway"?"Take away":"Eat here"} · ${fmtT(o.t)}${o.phone?" · "+esc(o.phone):""}</div></div><div style="text-align:right"><span class="paid">PAID · ${payOf(o)==="Cash"?"CASH":"UPI"}</span><div style="font-weight:700;margin-top:6px">${rs(o.total)}</div></div></div>
  <ul>${o.lines.map(l=>`<li>${l.q} × ${esc(l.name)}${l.size?` <span class="meta">${l.size}</span>`:""}</li>`).join("")}</ul>
  ${o.note?`<div class="nt">Note: ${esc(o.note)}</div>`:""}
- <div class="acts"><button class="btn gh" data-slip="${esc(o.id)}">View slip</button>${btn?`<button class="btn pri" data-st="${btn[0]}" data-id="${esc(o.id)}">${btn[1]}</button>`:""}</div></div>`;
+ <div class="acts"><button class="btn gh" data-slip="${esc(o.id)}">View slips</button>${btn?`<button class="btn pri" data-st="${btn[0]}" data-id="${esc(o.id)}">${btn[1]}</button>`:""}</div></div>`;
 }
 
 /* ---------- QR poster ---------- */
